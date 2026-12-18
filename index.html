@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>성광교회 모바일 교인수첩 — 앱 설치</title>
+<meta name="description" content="영도 성광교회 모바일 교인수첩을 아이폰·안드로이드 홈 화면에 앱처럼 설치하세요.">
+<meta name="theme-color" content="#1B365D">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="성광교인수첩">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+<script>
+/* 홈 화면 아이콘에서 실행(?launch=1)하거나 standalone 모드로 열면 교인수첩(/exec)으로 바로 보낸다. */
+(function () {
+  var EXEC_URL = 'https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec';
+  var params = new URLSearchParams(window.location.search);
+  var standalone = false;
+  try {
+    standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  } catch (e) {}
+  if (params.get('launch') === '1' || standalone) {
+    document.documentElement.className += ' is-launching';
+    window.location.replace(EXEC_URL);
+  }
+})();
+</script>
+<style>
+:root{
+  --navy:#1B2A4A;--navy-700:#263A61;--navy-600:#35507F;
+  --navy-tint:#EDF1F8;--gold:#D4A853;--gold-deep:#8A6520;--gold-soft:#FBF3E2;--gold-line:#EAD9B2;
+  --ink:#20242C;--ink-2:#3E4653;--muted:#7B8494;--line:#E6E9EF;--bg:#F8FAFD;
+}
+*,*::before,*::after{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{background:#E9EDF4;-webkit-text-size-adjust:100%}
+body{margin:0;background:#E9EDF4;color:var(--ink);line-height:1.5;word-break:keep-all;overflow-wrap:anywhere;
+  font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif}
+[hidden]{display:none !important}
+html.is-launching body{visibility:hidden}
+.shell{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);box-shadow:0 0 44px rgba(27,42,74,.12);
+  padding-bottom:calc(30px + env(safe-area-inset-bottom,0px))}
+
+/* ── 머리말 ── */
+.hero{position:relative;text-align:center;padding:30px 22px 46px;color:#fff;overflow:hidden;
+  background:linear-gradient(160deg,#16233F 0%,#1B2A4A 52%,#27406C 100%);border-radius:0 0 30px 30px}
+.hero::before{content:"";position:absolute;left:-70px;top:-90px;width:230px;height:230px;border-radius:50%;
+  background:radial-gradient(circle,rgba(212,168,83,.24),rgba(212,168,83,0) 70%);pointer-events:none}
+.hero::after{content:"";position:absolute;right:-70px;bottom:-120px;width:250px;height:250px;border-radius:50%;
+  background:radial-gradient(circle,rgba(53,80,127,.6),rgba(53,80,127,0) 70%);pointer-events:none}
+.hero > *{position:relative;z-index:1}
+.hero-icon{display:block;width:84px;height:84px;margin:0 auto 14px;border-radius:20px;box-shadow:0 12px 26px rgba(0,0,0,.28)}
+.hero-kicker{margin:0 0 5px;font-size:12.5px;font-weight:800;letter-spacing:.24em;color:var(--gold)}
+.hero-title{margin:0;font-size:clamp(21px,6.6vw,26px);line-height:1.3;font-weight:800;letter-spacing:-.5px;color:#fff}
+.hero-title .line{display:block}
+.hero-rule{width:34px;height:3px;margin:13px auto 12px;border-radius:2px;background:var(--gold)}
+.hero-lead{margin:0;font-size:13.5px;line-height:1.62;font-weight:600;color:#D7DFEE}
+
+/* ── 기기별 카드 ── */
+main{padding:0 16px}
+.card{position:relative;margin-top:-22px;background:#fff;border:1px solid var(--line);border-radius:22px;
+  padding:20px 18px 18px;box-shadow:0 10px 26px rgba(27,42,74,.09)}
+.card + .card{margin-top:14px}
+.device-tag{display:inline-flex;align-items:center;gap:5px;padding:5px 10px;border-radius:999px;
+  background:var(--navy-tint);color:var(--navy-700);font-size:12px;font-weight:800;letter-spacing:-.1px}
+.card h2{margin:10px 0 0;font-size:19px;line-height:1.35;font-weight:800;letter-spacing:-.4px;color:var(--navy)}
+.card-desc{margin:7px 0 0;font-size:13.5px;line-height:1.62;color:var(--ink-2);font-weight:600}
+.card-desc b,.steps b,.warn b,.note b{font-weight:800;color:var(--navy)}
+.warn{margin:12px 0 0;padding:11px 12px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line);
+  color:var(--gold-deep);font-size:12.5px;line-height:1.58;font-weight:700}
+.warn b{color:var(--gold-deep)}
+.note{margin:10px 0 0;padding:10px 12px;border-radius:12px;background:var(--navy-tint);color:var(--navy-700);
+  font-size:12.5px;line-height:1.58;font-weight:700}
+.note b{color:var(--navy)}
+
+/* ── 버튼 ── */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:54px;padding:12px 16px;
+  border-radius:16px;border:1px solid transparent;font-size:16px;line-height:1.3;font-weight:800;letter-spacing:-.3px;
+  text-decoration:none;text-align:center;cursor:pointer;font-family:inherit}
+.btn:active{transform:scale(.985)}
+.btn-install{margin-top:14px;color:#1B2A4A;border-color:#C6953D;
+  background:linear-gradient(180deg,#E3BC6E 0%,#D4A853 55%,#C6953D 100%);box-shadow:0 10px 20px rgba(212,168,83,.36)}
+.btn-outline{min-height:50px;font-size:15px;background:#fff;border-color:#CBD5E4;color:var(--navy)}
+.btn-outline .arrow{margin-left:2px;color:var(--gold-deep);font-weight:800}
+
+/* ── 설치 순서 ── */
+.steps{list-style:none;margin:16px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.steps li{display:flex;align-items:flex-start;gap:11px;padding:11px 12px;border-radius:14px;
+  background:#FAFBFD;border:1px solid var(--line)}
+.steps .num{flex:0 0 auto;width:24px;height:24px;margin-top:1px;border-radius:50%;background:var(--navy);color:#fff;
+  font-size:12.5px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.steps div{min-width:0}
+.steps div b{display:block;font-size:13.5px;letter-spacing:-.2px;color:var(--navy)}
+.steps div p{margin:3px 0 0;font-size:12.5px;line-height:1.58;color:var(--ink-2);font-weight:600}
+.steps div p b{display:inline;font-size:inherit}
+
+/* ── PC 안내 ── */
+.card-pc{text-align:center}
+.pc-qr{display:block;width:232px;height:232px;max-width:100%;margin:14px auto 0;border-radius:14px;
+  border:1px solid var(--line);background:#fff}
+.pc-url{margin:8px 0 0;font-size:13px;font-weight:800;color:var(--navy);word-break:break-all}
+.pc-tip{margin:7px 0 0;font-size:12.5px;line-height:1.55;color:var(--muted);font-weight:600}
+
+/* ── 웹으로 바로 보기 · 꼬리말 ── */
+.alt{margin-top:14px}
+.alt-desc{margin:8px 0 0;text-align:center;font-size:12px;color:var(--muted);font-weight:600}
+.foot{margin-top:26px;padding:0 20px;text-align:center}
+.foot-org{margin:0 0 4px;font-size:12.5px;font-weight:800;letter-spacing:.16em;color:var(--navy)}
+.foot-note{margin:0;font-size:11.5px;line-height:1.6;color:var(--muted);font-weight:600}
+</style>
+</head>
+<body>
+
+<div class="shell">
+  <header class="hero">
+    <img class="hero-icon" src="./icon-192.png" width="84" height="84" alt="영도 성광교회 로고">
+    <p class="hero-kicker">영도 성광교회</p>
+    <h1 class="hero-title"><span class="line">성광교회</span><span class="line">모바일 교인수첩</span></h1>
+    <div class="hero-rule" aria-hidden="true"></div>
+    <p class="hero-lead">교인수첩·주보·일정·교회 소식을<br>휴대폰 홈 화면에서 앱처럼 바로 엽니다.</p>
+  </header>
+
+  <main>
+    <!-- ── 아이폰 · 아이패드 ── -->
+    <section class="card" id="card-ios" aria-labelledby="ios-title" hidden>
+      <span class="device-tag">🍎 아이폰 · 아이패드</span>
+      <h2 id="ios-title">홈 화면에 앱으로 설치하기</h2>
+      <p class="card-desc">버튼을 누르면 설치 파일이 내려받아집니다. <b>설정</b>에서 설치를 마치면 바탕화면에 <b>「성광교인수첩」</b> 아이콘이 생깁니다.</p>
+
+      <p class="warn" id="ios-inapp-warn" hidden><b>지금은 앱 안의 브라우저로 보고 있습니다.</b> 카카오톡·인스타그램 등의 안에서는 설치 파일이 열리지 않습니다. 오른쪽 위 <b>···</b> 메뉴 → <b>Safari로 열기</b>를 누른 뒤 이 페이지에서 다시 설치해 주세요.</p>
+
+      <a class="btn btn-install" id="ios-install-btn" href="./sungkwang-directory.mobileconfig" download="sungkwang-directory.mobileconfig">📲 아이폰에 앱 설치하기</a>
+
+      <ol class="steps">
+        <li><span class="num">1</span><div><b>「허용」 누르기</b>
+          <p>버튼을 누르면 <b>「구성 프로파일을 다운로드하려고 합니다」</b> 안내가 나옵니다. <b>허용</b>을 누르세요.</p></div></li>
+        <li><span class="num">2</span><div><b>설정 앱 열기</b>
+          <p><b>설정</b> 맨 위에 나타난 <b>「프로파일 다운로드됨」</b>을 누릅니다. (설정 → 일반 → VPN 및 기기 관리에서도 찾을 수 있습니다.)</p></div></li>
+        <li><span class="num">3</span><div><b>「설치」 누르기</b>
+          <p>오른쪽 위 <b>설치</b> → <b>설치</b>를 누르고 완료합니다. 바탕화면에 생긴 <b>「성광교인수첩」</b> 아이콘을 누르면 바로 교인수첩이 열립니다.</p></div></li>
+      </ol>
+    </section>
+
+    <!-- ── 안드로이드 ── -->
+    <section class="card" id="card-android" aria-labelledby="android-title" hidden>
+      <span class="device-tag">🤖 안드로이드</span>
+      <h2 id="android-title">홈 화면에 앱으로 설치하기</h2>
+      <p class="card-desc">아래 버튼을 누르면 설치 창이 열립니다. 설치를 마치면 바탕화면에 <b>「성광교인수첩」</b> 아이콘이 생기고, 아이콘을 누르면 바로 교인수첩이 열립니다.</p>
+
+      <p class="warn" id="android-inapp-warn" hidden><b>지금은 앱 안의 브라우저로 보고 있습니다.</b> 카카오톡·인스타그램 등의 안에서는 앱 설치가 되지 않습니다. 아래 <b>「Chrome에서 열기」</b>를 누르고 Chrome에서 설치해 주세요.</p>
+      <a class="btn btn-install" id="android-chrome-btn" href="intent://coccult-cmyk.github.io/sungkwang-directory/#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=https%3A%2F%2Fcoccult-cmyk.github.io%2Fsungkwang-directory%2F;end" hidden>🧭 Chrome에서 열기</a>
+
+      <button class="btn btn-install" id="android-install-btn" type="button">📲 안드로이드 앱 설치하기</button>
+      <p class="note" id="android-fallback-note" hidden>지금 브라우저에서는 설치 창이 자동으로 뜨지 않습니다. Chrome 오른쪽 위 <b>⋮</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 눌러 주세요.</p>
+
+      <ol class="steps">
+        <li><span class="num">1</span><div><b>「설치」 누르기</b>
+          <p>버튼을 누르고 뜬 창에서 <b>설치</b>를 누릅니다. 창이 뜨지 않으면 Chrome 오른쪽 위 <b>⋮</b> → <b>앱 설치</b>(또는 <b>홈 화면에 추가</b>)를 누르세요.</p></div></li>
+        <li><span class="num">2</span><div><b>확인 누르기</b>
+          <p>「홈 화면에 추가」 확인 창이 나오면 <b>추가</b>를 누릅니다. (삼성 인터넷은 아래 <b>☰</b> → <b>현재 페이지 추가</b> → <b>홈 화면</b>)</p></div></li>
+        <li><span class="num">3</span><div><b>아이콘 눌러 열기</b>
+          <p>바탕화면에 생긴 <b>「성광교인수첩」</b> 아이콘을 누르면 바로 교인수첩이 열립니다.</p></div></li>
+      </ol>
+    </section>
+
+    <!-- ── 컴퓨터 ── -->
+    <section class="card card-pc" id="card-pc" aria-labelledby="pc-title" hidden>
+      <span class="device-tag">💻 컴퓨터</span>
+      <h2 id="pc-title">휴대폰으로 설치해 주세요</h2>
+      <p class="card-desc">휴대폰 카메라로 아래 QR코드를 비추면 이 설치 페이지가 바로 열립니다.</p>
+      <img class="pc-qr" src="./qr-sungkwang-directory.png" width="232" height="232" alt="설치 페이지 QR코드">
+      <p class="pc-url">coccult-cmyk.github.io/sungkwang-directory</p>
+      <p class="pc-tip">아이폰은 Safari, 안드로이드는 Chrome에서 여는 것이 가장 간단합니다.</p>
+    </section>
+
+    <!-- ── 웹으로 바로 보기 (공통) ── -->
+    <div class="alt">
+      <a class="btn btn-outline" id="open-web-btn" href="https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec">웹으로 바로 보기 <span class="arrow">→</span></a>
+      <p class="alt-desc">설치 없이 브라우저에서 바로 열 수도 있습니다.</p>
+    </div>
+  </main>
+
+  <footer class="foot">
+    <p class="foot-org">영도 성광교회</p>
+    <p class="foot-note">성도 전용 교인수첩입니다. 설치나 이용에 문제가 있으면 교회 사무실로 문의해 주세요.</p>
+  </footer>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var ua = navigator.userAgent || '';
+  var isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/i.test(ua) && !isIOS;
+  var inApp = /KAKAOTALK|Instagram|FBAN|FBAV|NAVER\(inapp|Line\/|MicroMessenger|DaumApps|BAND\//i.test(ua);
+
+  function byId(id) { return document.getElementById(id); }
+
+  var cardIos = byId('card-ios'), cardAndroid = byId('card-android'), cardPc = byId('card-pc');
+  cardIos.hidden = true; cardAndroid.hidden = true; cardPc.hidden = true;
+  if (isIOS) cardIos.hidden = false;
+  else if (isAndroid) cardAndroid.hidden = false;
+  else cardPc.hidden = false;
+  document.body.setAttribute('data-device', isIOS ? 'ios' : (isAndroid ? 'android' : 'pc'));
+
+  // 아이폰: 카카오톡·인스타그램 등 앱 안의 브라우저로 열었을 때 안내
+  if (isIOS && inApp) byId('ios-inapp-warn').hidden = false;
+
+  // 안드로이드: Chrome 의 beforeinstallprompt 를 잡아 두었다가 버튼 클릭 때 바로 띄운다.
+  var deferredPrompt = null;
+  var andBtn = byId('android-install-btn');
+  var andChrome = byId('android-chrome-btn');
+  var andNote = byId('android-fallback-note');
+
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredPrompt = e;
+    andNote.hidden = true;
+  });
+
+  if (isAndroid && inApp) {
+    byId('android-inapp-warn').hidden = false;
+    andBtn.hidden = true;
+    andChrome.hidden = false;
+  }
+
+  andBtn.addEventListener('click', function () {
+    if (deferredPrompt) {
+      var ev = deferredPrompt;
+      deferredPrompt = null;
+      ev.prompt();
+      if (ev.userChoice && ev.userChoice.then) {
+        ev.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'dismissed') andNote.hidden = false;
+        });
+      }
+    } else {
+      andNote.hidden = false;
+      if (andNote.scrollIntoView) andNote.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  });
+
+  window.addEventListener('appinstalled', function () {
+    andNote.hidden = true;
+    andBtn.textContent = '✅ 설치 완료 — 바탕화면의 성광교인수첩 아이콘을 눌러 주세요';
+  });
+
+  // 서비스 워커 등록 (Android PWA 설치 조건)
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () {});
+    });
+  }
+})();
+</script>
+</body>
+</html>
