@@ -96,6 +96,15 @@ main{padding:0 16px}
 .steps div p{margin:3px 0 0;font-size:12.5px;line-height:1.58;color:var(--ink-2);font-weight:600}
 .steps div p b{display:inline;font-size:inherit}
 
+/* ── 아이폰 3단계 큰 글씨 안내 ── */
+.btn-ios-open{min-height:62px;margin-top:16px;font-size:18.5px;letter-spacing:-.2px}
+.btn-ios-open .arrow{margin-left:2px;font-weight:900}
+.steps-big{margin-top:16px;gap:12px}
+.steps-big li{gap:13px;padding:15px 14px;border-radius:16px;border:1.5px solid #CBD7EA;background:#fff}
+.steps-big .num{width:32px;height:32px;margin-top:0;font-size:17px}
+.steps-big div b{font-size:17px;line-height:1.4}
+.steps-big div p{margin:4px 0 0;font-size:16px;line-height:1.65;color:var(--ink);font-weight:600}
+
 /* ── PC 안내 ── */
 .card-pc{text-align:center}
 .pc-qr{display:block;width:232px;height:232px;max-width:100%;margin:14px auto 0;border-radius:14px;
@@ -127,19 +136,19 @@ main{padding:0 16px}
     <section class="card" id="card-ios" aria-labelledby="ios-title" hidden>
       <span class="device-tag">🍎 아이폰 · 아이패드</span>
       <h2 id="ios-title">홈 화면에 앱으로 설치하기</h2>
-      <p class="card-desc">버튼을 누르면 설치 파일이 내려받아집니다. <b>설정</b>에서 설치를 마치면 바탕화면에 <b>「성광교인수첩」</b> 아이콘이 생깁니다.</p>
+      <p class="card-desc">아래 버튼으로 교인수첩을 연 뒤 <b>Safari 공유 → 홈 화면에 추가</b>하면 바탕화면에 <b>「성광교인수첩」</b> 아이콘이 생깁니다.</p>
 
-      <p class="warn" id="ios-inapp-warn" hidden><b>지금은 앱 안의 브라우저로 보고 있습니다.</b> 카카오톡·인스타그램 등의 안에서는 설치 파일이 열리지 않습니다. 오른쪽 위 <b>···</b> 메뉴 → <b>Safari로 열기</b>를 누른 뒤 이 페이지에서 다시 설치해 주세요.</p>
+      <p class="warn" id="ios-inapp-warn" hidden><b>지금은 앱 안의 브라우저로 보고 있습니다.</b> 카카오톡·인스타그램 안에서는 홈 화면에 추가가 되지 않습니다. <b>···</b> 메뉴 → <b>Safari로 열기</b>를 누른 뒤 Safari에서 다시 진행해 주세요.</p>
 
-      <a class="btn btn-install" id="ios-install-btn" href="./sungkwang-directory.mobileconfig" download="sungkwang-directory.mobileconfig">📲 아이폰에 앱 설치하기</a>
+      <a class="btn btn-install btn-ios-open" id="ios-open-btn" href="https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec">성광 교인수첩 열기 <span class="arrow">→</span></a>
 
-      <ol class="steps">
-        <li><span class="num">1</span><div><b>「허용」 누르기</b>
-          <p>버튼을 누르면 <b>「구성 프로파일을 다운로드하려고 합니다」</b> 안내가 나옵니다. <b>허용</b>을 누르세요.</p></div></li>
-        <li><span class="num">2</span><div><b>설정 앱 열기</b>
-          <p><b>설정</b> 맨 위에 나타난 <b>「프로파일 다운로드됨」</b>을 누릅니다. (설정 → 일반 → VPN 및 기기 관리에서도 찾을 수 있습니다.)</p></div></li>
-        <li><span class="num">3</span><div><b>「설치」 누르기</b>
-          <p>오른쪽 위 <b>설치</b> → <b>설치</b>를 누르고 완료합니다. 바탕화면에 생긴 <b>「성광교인수첩」</b> 아이콘을 누르면 바로 교인수첩이 열립니다.</p></div></li>
+      <ol class="steps steps-big">
+        <li><span class="num">1</span><div><b>교인수첩 열기</b>
+          <p>위 <b>「성광 교인수첩 열기」</b> 버튼을 누릅니다. 카톡 안이라면 오른쪽 아래 <b>⋯</b> → <b>Safari로 열기</b>를 먼저 눌러 주세요.</p></div></li>
+        <li><span class="num">2</span><div><b>공유 버튼 누르기</b>
+          <p>Safari 아래쪽의 <b>공유 버튼(□↑)</b>을 누릅니다.</p></div></li>
+        <li><span class="num">3</span><div><b>「홈 화면에 추가」 → 「추가」</b>
+          <p>아래로 내려 <b>「홈 화면에 추가」</b> → 오른쪽 위 <b>「추가」</b>를 누르면 바탕화면에 <b>「성광교인수첩」</b> 아이콘이 생깁니다.</p></div></li>
       </ol>
     </section>
 
