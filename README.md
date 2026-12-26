@@ -1,9 +1,33 @@
-# 성광교회 모바일 교인수첩 — 설치 페이지
+# 성광교회 모바일 교인수첩 — 설치 페이지 · 앱 화면 (GitHub Pages)
 
-영도 성광교회 모바일 교인수첩(Apps Script 웹앱)을 아이폰·안드로이드 홈 화면에 앱처럼 설치하는 페이지입니다.
+영도 성광교회 모바일 교인수첩을 아이폰·안드로이드 홈 화면에 앱처럼 설치하는 페이지와,
+Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서 바로 여는 앱 화면(`app.html`)입니다.
 
-- 설치 페이지: https://coccult-cmyk.github.io/sungkwang-directory/
-- 교인수첩(웹앱): https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec
-- 아이폰: 「성광 교인수첩 열기」 버튼 → Safari 아래쪽 공유 버튼(□↑) → 「홈 화면에 추가」 → 「추가」 → 바탕화면 「성광교인수첩」 아이콘 (`sungkwang-directory.mobileconfig` 프로파일은 2026-12-23부터 페이지에서 쓰지 않음)
-- 안드로이드: `manifest.json` + `sw.js` PWA → Chrome 「앱 설치」
-- 홈 화면 아이콘에서 실행(`?launch=1` 또는 standalone)하면 즉시 교인수첩 웹앱으로 이동
+- 설치 페이지(QR코드 주소, 그대로 유지): https://coccult-cmyk.github.io/sungkwang-directory/
+- 앱 화면(고정 도메인): https://coccult-cmyk.github.io/sungkwang-directory/app.html
+- 교인수첩 서버(Apps Script · v16부터 `doPost` JSON API 겸용): https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec
+
+## 왜 고정 도메인인가 (v16, 2026-12-26)
+- Apps Script `/exec`는 화면을 `script.googleusercontent.com` 임시 샌드박스 iframe에 띄우므로, 아이폰 Safari(홈 화면 웹앱)에서 `localStorage`가 막히거나 초기화되어 90일 로그인 유지 토큰이 자꾸 풀렸습니다.
+- 앱 화면을 이 저장소의 `app.html`로 옮겨 `coccult-cmyk.github.io` 고정 출처에서 실행합니다. 상단 Google Apps Script 회색 경고 띠도 사라집니다.
+- `app.html`은 `window.google && google.script && google.script.run` 이 있으면 기존처럼 `google.script.run`을 쓰고(`/exec` 안에서는 그대로 호환), 없으면 같은 Apps Script 웹앱의 `doPost`에 `fetch(..., { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args }) })`로 요청합니다.
+- `doPost`는 9개 `api*` 함수(`apiLogin` `apiLogout` `apiMe` `apiGetPhotoSsoToken` `apiGetAppData` `apiChangePassword` `apiGetMyProfile` `apiUpdateMyProfile` `apiUpdateMyPhoto`)만 정확히 일치할 때 실행하고, 그 밖의 이름은 `FORBIDDEN`으로 차단합니다.
+- **`app.html`에는 성도 데이터·사진·전화번호·비밀키가 들어 있지 않습니다** (화면 코드만 있는 정적 파일, 데이터는 로그인 뒤 API에서만 내려옵니다). 공개 저장소이므로 앞으로도 개인정보를 넣으면 안 됩니다.
+
+## 파일
+- `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
+- `app.html` — 교인수첩 앱 화면 (v16 빌드 산출물. `church-member-directory/app.html`과 같은 파일)
+- `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
+- `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v2)
+- `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
+- `sungkwang-directory.mobileconfig` — 2026-12-23부터 페이지에서 쓰지 않는 이전 프로파일 파일
+
+## 설치 방법
+- **아이폰**: 「성광 교인수첩 열기」 → Safari 아래쪽 공유 버튼(□↑) → 「홈 화면에 추가」 → 「추가」 → 바탕화면 「성광교인수첩」 아이콘
+- **안드로이드**: 설치 페이지의 「안드로이드 앱 설치하기」 → Chrome 「설치」 (manifest + sw.js PWA)
+- **QR코드**: `qr-sungkwang-directory.png` → https://coccult-cmyk.github.io/sungkwang-directory/
+
+## app.html 갱신 방법 (v17 이후)
+1. `python3 work/church-member-directory/build_app.py --today YYYY-MM-DD`
+2. `cp church-member-directory/app.html tmp/sungkwang-directory/app.html` 후 커밋·push
+3. `sw.js`의 `CACHE` 버전을 올리면 이전 캐시가 정리됩니다 (네트워크 우선이라 파일만 바뀌어도 새 화면이 바로 뜸).

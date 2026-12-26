@@ -14,9 +14,10 @@
 <link rel="apple-touch-icon" sizes="180x180" href="./icon-180.png">
 <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
 <script>
-/* 홈 화면 아이콘에서 실행(?launch=1)하거나 standalone 모드로 열면 교인수첩(/exec)으로 바로 보낸다. */
+/* 홈 화면 아이콘에서 실행(?launch=1)하거나 standalone 모드로 열면 교인수첩(app.html, 고정 도메인)으로 바로 보낸다.
+   v16 — 앱 화면을 Apps Script /exec 대신 이 저장소의 app.html 로 옮겨 아이폰에서도 localStorage(90일 로그인)가 유지된다. */
 (function () {
-  var EXEC_URL = 'https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec';
+  var APP_URL = './app.html';
   var params = new URLSearchParams(window.location.search);
   var standalone = false;
   try {
@@ -24,7 +25,7 @@
   } catch (e) {}
   if (params.get('launch') === '1' || standalone) {
     document.documentElement.className += ' is-launching';
-    window.location.replace(EXEC_URL);
+    window.location.replace(APP_URL);
   }
 })();
 </script>
@@ -140,7 +141,7 @@ main{padding:0 16px}
 
       <p class="warn" id="ios-inapp-warn" hidden><b>지금은 앱 안의 브라우저로 보고 있습니다.</b> 카카오톡·인스타그램 안에서는 홈 화면에 추가가 되지 않습니다. <b>···</b> 메뉴 → <b>Safari로 열기</b>를 누른 뒤 Safari에서 다시 진행해 주세요.</p>
 
-      <a class="btn btn-install btn-ios-open" id="ios-open-btn" href="https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec">성광 교인수첩 열기 <span class="arrow">→</span></a>
+      <a class="btn btn-install btn-ios-open" id="ios-open-btn" href="./app.html">성광 교인수첩 열기 <span class="arrow">→</span></a>
 
       <ol class="steps steps-big">
         <li><span class="num">1</span><div><b>교인수첩 열기</b>
@@ -186,7 +187,7 @@ main{padding:0 16px}
 
     <!-- ── 웹으로 바로 보기 (공통) ── -->
     <div class="alt">
-      <a class="btn btn-outline" id="open-web-btn" href="https://script.google.com/macros/s/AKfycbxNrn5A8knvs63Lspax356cYaTitPUHSOcbFgDHGihHJ5rAixTJzkbDIEHR2Kaml4DI/exec">웹으로 바로 보기 <span class="arrow">→</span></a>
+      <a class="btn btn-outline" id="open-web-btn" href="./app.html">웹으로 바로 보기 <span class="arrow">→</span></a>
       <p class="alt-desc">설치 없이 브라우저에서 바로 열 수도 있습니다.</p>
     </div>
   </main>

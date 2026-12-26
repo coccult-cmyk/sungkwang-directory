@@ -1,11 +1,11 @@
 {
-  "id": "./",
+  "id": "./app.html",
   "name": "성광교회 모바일 교인수첩",
   "short_name": "성광교인수첩",
   "description": "영도 성광교회 모바일 교인수첩 — 교인수첩·주보·일정·소식",
   "lang": "ko",
   "dir": "ltr",
-  "start_url": "./?launch=1",
+  "start_url": "./app.html",
   "scope": "./",
   "display": "standalone",
   "orientation": "portrait",
