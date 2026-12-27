@@ -16,7 +16,7 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 
 ## 파일
 - `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
-- `app.html` — 교인수첩 앱 화면 (v20 빌드 산출물 · FCM 웹 푸시 알림(로그인 직후 안내 카드·내 정보 알림 설정) + v19 로그인 기록·v18 로그인 유지 보강·장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
+- `app.html` — 교인수첩 앱 화면 (v21 빌드 산출물 · 버튼 실행 중 스피너(돌아가는 원형 로딩 · 중복 클릭 방지) + v20 FCM 웹 푸시 알림(로그인 직후 안내 카드·내 정보 알림 설정) + v19 로그인 기록·v18 로그인 유지 보강·장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
 - `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
 - `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v5 · `no-cache` 재검증 · `push`/`notificationclick` 푸시 수신 + `message`(`SMD_CLEAR_BADGE`) · **아이콘 배지(Badging API)** — 푸시 +1 `setAppBadge`, 클릭/앱 열기 0 `clearAppBadge`)
 - `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
@@ -32,6 +32,7 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 - v18 (2026-12-27) — 로그인 계속 풀림 수정(세션 확인 중·일시 오류 때 저장 토큰 보존, 자동 재시도 3회 + [다시 시도] 안내, 서버 `AUTH` 일 때만 토큰 삭제, 요청 타임아웃 45초, 읽기 계열 1회 자동 재시도) · 장소명 `예루살렘성전` · `sw.js` 캐시 v3
 - **v20 (2026-12-27)** — 🔔 **FCM 웹 푸시 알림**: 로그인 직후 1회 안내 카드([🔔 알림 받기]·[나중에], 아이폰 Safari 일반 탭에는 홈 화면 추가 안내) · `내 정보 → 🔔 알림 설정`(켜기/끄기·유형별 공지·주보·긴급 토글·[테스트 알림 보내기]) · `sw.js` 단일 통합(v5, `push`·`notificationclick`·`message` 핸들러 — 별도 `firebase-messaging-sw.js` 없음) · 공개 설정 `window.__SMD_PUSH__`(Firebase 프로젝트 `sungkwang-directory`, 비밀키 없음)
 - **v20 배지 (2026-12-28)** — 🔴 **홈 화면 아이콘 빨간 숫자 배지(Badging API)**: `sw.js` v5 가 푸시마다 읽지 않은 알림 수(IndexedDB `smd-badge`)를 +1 해 `self.navigator.setAppBadge(count)` 로 표시하고, 알림 클릭·앱 열기·다시 앞으로(`visibilitychange`='visible')·`SMD_CLEAR_BADGE` 메시지에서 `clearAppBadge()` 로 지웁니다. (Apps Script 재배포 없음 · `Code.gs` 변경 없음)
+- **v21 (2026-12-28)** — ⏳ **버튼 실행 중 스피너**: 서버·비동기 버튼을 누르면 버튼 안에 회전하는 원형 스피너(`.btn-spin` · `@keyframes smd-spin`)가 돌고 `data-busy="1"`·`aria-busy="true"`·`disabled` 로 중복 클릭을 막으며, 성공·실패 관계없이 끝나면 원래대로 되돌립니다 — 로그인·빠른 로그인·세션 확인 다시 시도·비밀번호 변경·본인 정보 저장·사진 저장·로그아웃·행사 사진 새로고침/다시 시도/새 창·알림 받기·이 기기 알림 끄기·테스트 알림 보내기. (Apps Script 재배포 없음 · `Code.gs` 변경 없음 · `sw.js` v5 그대로)
 
 ## app.html 갱신 방법 (v17 이후)
 1. `python3 work/church-member-directory/build_app.py --today YYYY-MM-DD`

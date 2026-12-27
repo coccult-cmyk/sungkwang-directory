@@ -1596,6 +1596,26 @@ button.d-event .d-desc{display:block;margin-top:4px;font-size:11.5px;line-height
 .push-intro-card .push-intro-ios[hidden]{display:none}
 .push-intro-install{margin-top:10px;background:none;border:none;padding:6px 4px;font-size:12px;font-weight:700;color:var(--muted);text-decoration:underline;cursor:pointer}
 
+/* ============================================================
+   v21 (2026-12-28) — 버튼 실행 중 스피너(돌아가는 원형 로딩) · 중복 클릭 방지
+   버튼을 누르면 setBtnBusy_(btn, true) 가 버튼 안에 .btn-spin 을 넣고
+   data-busy="1" · aria-busy="true" · disabled 로 두 번 눌리지 않게 막습니다.
+   실행이 끝나면(성공·실패 관계없이) setBtnBusy_(btn, false) 로 원래대로 되돌립니다.
+   ============================================================ */
+.btn-spin{
+  flex:0 0 auto;display:inline-block;width:15px;height:15px;border-radius:50%;
+  border:2px solid currentColor;border-right-color:transparent;opacity:.9;
+  box-sizing:border-box;vertical-align:middle;
+  animation:smd-spin .72s linear infinite;
+}
+@keyframes smd-spin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.btn-spin{animation-duration:1.8s}}
+[data-busy="1"]{cursor:progress}
+button[data-busy="1"]{pointer-events:none}
+.btn.is-busy:active{transform:none}
+/* 아이콘만 있는 사각 버튼(행사 사진 ↻ · ↗)은 실행 중 글자 아이콘을 숨기고 스피너만 가운데에 보여 준다 */
+.photo-tool.is-busy{font-size:0}
+
 </style>
 </head>
 <body>
@@ -2265,6 +2285,44 @@ window.__SMD_MODE__ = 'app';
   var $ = function(sel, root){ return (root || document).querySelector(sel); };
   var $$ = function(sel, root){ return Array.prototype.slice.call((root || document).querySelectorAll(sel)); };
 
+  // ---------- v21 — 버튼 실행 중 스피너 · 중복 클릭 방지 ----------
+  //  · 버튼을 누른 즉시 버튼 안에 원형 스피너(.btn-spin · @keyframes smd-spin)를 넣고
+  //    data-busy="1" · aria-busy="true" · disabled 로 두 번 눌리지 않게 막습니다.
+  //  · 실행이 끝나면(성공·실패 관계없이) 원래 모양과 disabled 로 되돌립니다.
+  function setBtnBusy_(btn, on){
+    if(!btn || !btn.setAttribute) return;
+    if(on){
+      if(btn.getAttribute('data-busy') === '1') return;
+      btn.setAttribute('data-busy', '1');
+      btn.setAttribute('aria-busy', 'true');
+      btn.disabled = true;
+      btn.classList.add('is-busy');
+      var sp = document.createElement('span');
+      sp.className = 'btn-spin';
+      sp.setAttribute('aria-hidden', 'true');
+      btn.insertBefore(sp, btn.firstChild);
+    } else {
+      if(btn.getAttribute('data-busy') !== '1') return;
+      btn.removeAttribute('data-busy');
+      btn.removeAttribute('aria-busy');
+      btn.disabled = false;
+      btn.classList.remove('is-busy');
+      for(var i = 0; i < btn.children.length; i++){
+        var c = btn.children[i];
+        if(c.classList && c.classList.contains('btn-spin')){ btn.removeChild(c); break; }
+      }
+    }
+  }
+  // fn 이 돌려준 Promise(또는 값)가 끝나면 — 성공·실패 모두 — 버튼을 원래대로 되돌린다
+  function withBtnBusy_(btn, fn){
+    if(btn && btn.getAttribute && btn.getAttribute('data-busy') === '1') return Promise.resolve();
+    setBtnBusy_(btn, true);
+    var out;
+    try { out = fn(); } catch(e){ setBtnBusy_(btn, false); return Promise.reject(e); }
+    return Promise.resolve(out).then(function(v){ setBtnBusy_(btn, false); return v; },
+                                   function(e){ setBtnBusy_(btn, false); throw e; });
+  }
+
   var ICON = {
     search: '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-3.6-3.6"></path></svg>',
     chev: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"></path></svg>',
@@ -2632,7 +2690,7 @@ window.__SMD_MODE__ = 'app';
   }
   function setLoginBusy(on){
     state.busy = !!on;
-    if(loginBtn){ loginBtn.disabled = !!on; loginBtn.textContent = on ? '로그인 중…' : '로그인'; }
+    if(loginBtn){ loginBtn.textContent = on ? '로그인 중…' : '로그인'; setBtnBusy_(loginBtn, !!on); }
   }
   function attemptLogin(name, pin, remember){
     if(state.busy) return;
@@ -2645,7 +2703,7 @@ window.__SMD_MODE__ = 'app';
     cancelRestore();
     showLoginError('');
     setLoginBusy(true);
-    Backend.call('apiLogin', [name, pin, remember]).then(function(res){
+    return Backend.call('apiLogin', [name, pin, remember]).then(function(res){
       if(!res || !res.ok){
         setLoginBusy(false);
         showLoginError((res && res.error) || '로그인하지 못했습니다.');
@@ -2720,6 +2778,8 @@ window.__SMD_MODE__ = 'app';
     pushReadQuery_();
   }
   function doLogout(){
+    var lb = $('.logout-btn');
+    setBtnBusy_(lb, true);
     var token = state.token;
     // v20 — 알림이 켜진 기기면 토큰을 지우고 서버 행도 삭제(로그아웃한 기기에 이전 성도의 알림이 계속 오지 않게)
     if(token && pushSupported_()){
@@ -2748,7 +2808,13 @@ window.__SMD_MODE__ = 'app';
     showLoginError('');
     if(loginRemember) loginRemember.checked = true;
     if(token){
-      try { Backend.call('apiLogout', [token]).catch(function(){}); } catch(e) {}
+      try {
+        var lp = Backend.call('apiLogout', [token]);
+        if(lp && lp.then) lp.then(function(){ setBtnBusy_(lb, false); }, function(){ setBtnBusy_(lb, false); });
+        else setBtnBusy_(lb, false);
+      } catch(e) { setBtnBusy_(lb, false); }
+    } else {
+      setBtnBusy_(lb, false);
     }
   }
   function showFirstLoginIfNeeded(){
@@ -4217,8 +4283,11 @@ window.__SMD_MODE__ = 'app';
     if(n1 !== n2) return fail('새 비밀번호 확인이 서로 다릅니다.');
     if(state.busy) return;
     state.busy = true;
+    var pwBtn = $('#pwSaveBtn');
+    setBtnBusy_(pwBtn, true);
     Backend.call('apiChangePassword', [state.token, cur, n1]).then(function(res){
       state.busy = false;
+      setBtnBusy_(pwBtn, false);
       if(!res || !res.ok){ return fail((res && res.error) || '비밀번호를 바꾸지 못했습니다.'); }
       // 서버가 장기 토큰을 새로 내려 주면(비번 변경으로 옛 토큰이 무효가 됨) 바로 바꿔 보관한다
       if(res.token){ state.token = res.token; setStoredToken(res.token, state.remember); }
@@ -4231,6 +4300,7 @@ window.__SMD_MODE__ = 'app';
       toast('비밀번호가 변경되었습니다.');
     }).catch(function(){
       state.busy = false;
+      setBtnBusy_(pwBtn, false);
       fail('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   }
@@ -4267,7 +4337,7 @@ window.__SMD_MODE__ = 'app';
     var oldEl = $('#epOldAddress');
     if(oldEl){ oldEl.textContent = ''; oldEl.hidden = true; }
     $('#epRoadHint').textContent = epRoadHintText(u.road || '');
-    btn.disabled = false; btn.textContent = '저장하기';
+    setBtnBusy_(btn, false); btn.disabled = false; btn.textContent = '저장하기';
     openOverlay(editProfileOverlay);
     var myId = u.ID;
     Backend.call('apiGetMyProfile', [state.token]).then(function(res){
@@ -4319,9 +4389,9 @@ window.__SMD_MODE__ = 'app';
     }
     if(!n){ closeEditProfile(); toast('변경된 내용이 없습니다.'); return; }
     msg.textContent = ''; msg.className = 'ep-error';
-    state.epBusy = true; btn.disabled = true; btn.textContent = '저장 중…';
+    state.epBusy = true; btn.textContent = '저장 중…'; setBtnBusy_(btn, true);
     Backend.call('apiUpdateMyProfile', [state.token, payload]).then(function(res){
-      state.epBusy = false; btn.disabled = false; btn.textContent = '저장하기';
+      state.epBusy = false; setBtnBusy_(btn, false); btn.textContent = '저장하기';
       if(!res || !res.ok){ return fail((res && res.error) || '저장하지 못했습니다. 잠시 뒤 다시 시도해 주세요.'); }
       if(res.token){ state.token = res.token; setStoredToken(res.token, state.remember); }
       if(res.members){ DB = res.members; rebuildIndex(); }
@@ -4332,7 +4402,7 @@ window.__SMD_MODE__ = 'app';
       if(res.saved === false) toast(res.message || '변경된 내용이 없습니다.');
       else toast('내 정보가 저장되었습니다.');
     }).catch(function(){
-      state.epBusy = false; btn.disabled = false; btn.textContent = '저장하기';
+      state.epBusy = false; setBtnBusy_(btn, false); btn.textContent = '저장하기';
       fail('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   }
@@ -4423,7 +4493,7 @@ window.__SMD_MODE__ = 'app';
     if(img) img.src = dataUri;
     photoConfirmMsgSet('');
     var save = $('#photoConfirmSave');
-    if(save){ save.disabled = false; save.textContent = '이 사진으로 저장'; }
+    if(save){ setBtnBusy_(save, false); save.disabled = false; save.textContent = '이 사진으로 저장'; }
     openOverlay(photoConfirmOverlay);
   }
   function closePhotoConfirm(clearPending){
@@ -4478,11 +4548,11 @@ window.__SMD_MODE__ = 'app';
     if(!u || !photo || state.photoBusy) return;
     var btn = $('#photoConfirmSave');
     state.photoBusy = true;
-    if(btn){ btn.disabled = true; btn.textContent = '저장 중…'; }
+    if(btn){ btn.textContent = '저장 중…'; setBtnBusy_(btn, true); }
     photoConfirmMsgSet('');
     Backend.call('apiUpdateMyPhoto', [state.token, { photo: photo }]).then(function(res){
       state.photoBusy = false;
-      if(btn){ btn.disabled = false; btn.textContent = '이 사진으로 저장'; }
+      if(btn){ setBtnBusy_(btn, false); btn.textContent = '이 사진으로 저장'; }
       if(!res || !res.ok){
         if(res && res.code === 'AUTH'){
           doLogout();
@@ -4499,7 +4569,7 @@ window.__SMD_MODE__ = 'app';
       toast('사진이 저장되었습니다.');
     }).catch(function(){
       state.photoBusy = false;
-      if(btn){ btn.disabled = false; btn.textContent = '이 사진으로 저장'; }
+      if(btn){ setBtnBusy_(btn, false); btn.textContent = '이 사진으로 저장'; }
       photoConfirmMsgSet('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   }
@@ -4560,6 +4630,7 @@ window.__SMD_MODE__ = 'app';
       if(photoLoadTimer){ clearTimeout(photoLoadTimer); photoLoadTimer = null; }
       if(photoLoading) photoLoading.hidden = true;
       photoFrameBlank();
+      $$('[data-act="photos-reload"]').forEach(function(b){ setBtnBusy_(b, false); });
     }
   }
   // 사진 뷰를 처음 상태로 되돌린다 — 로그아웃·뷰 초기화 때 iframe 을 about:blank 로 비우고 히스토리 칸도 정리
@@ -4574,6 +4645,7 @@ window.__SMD_MODE__ = 'app';
     if(photoLoadTimer){ clearTimeout(photoLoadTimer); photoLoadTimer = null; }
     if(photoLoading) photoLoading.hidden = true;
     photoFrameBlank();
+    $$('[data-act="photos-reload"]').forEach(function(b){ setBtnBusy_(b, false); });
     if(wasOpen && pushed){ try { history.back(); } catch(e) {} }
   }
   function openPhotos(){
@@ -4612,7 +4684,10 @@ window.__SMD_MODE__ = 'app';
     if(photoMsg) photoMsg.textContent = '사진 앱을 여는 중…';
     if(photoLoading) photoLoading.hidden = false;
     photoFrameBlank();
-    Backend.call('apiGetPhotoSsoToken', [state.token]).then(function(res){
+    var relBtns = $$('[data-act="photos-reload"]');
+    relBtns.forEach(function(b){ setBtnBusy_(b, true); });
+    function relEnd(){ if(seq === photoReqSeq) relBtns.forEach(function(b){ setBtnBusy_(b, false); }); }
+    var pr = Backend.call('apiGetPhotoSsoToken', [state.token]).then(function(res){
       if(seq !== photoReqSeq || !state.photoOpen) return;
       if(!res || !res.ok){
         if(res && res.code === 'AUTH'){
@@ -4633,15 +4708,20 @@ window.__SMD_MODE__ = 'app';
       if(seq !== photoReqSeq || !state.photoOpen) return;
       showPhotoMessage('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.', true);
     });
+    pr.then(relEnd, relEnd);
+    return pr;
   }
   // ↗ 새 창으로 열기 — 아이폰에서 iframe 안 다운로드가 막힐 때의 안전 폴백.
   // 새 창은 클릭 동작 안에서 먼저 열어 두고(팝업 차단 회피), 새 토큰을 받은 뒤 주소를 넣는다.
   function openPhotosExternal(){
     if(!state.token) return;
+    var extBtn = $('.photo-tool[data-act="photos-external"]');
+    setBtnBusy_(extBtn, true);
     var win = null;
     try { win = window.open('about:blank', '_blank'); } catch(e) { win = null; }
     if(win){ try { win.opener = null; } catch(e) {} }
-    Backend.call('apiGetPhotoSsoToken', [state.token]).then(function(res){
+    return Backend.call('apiGetPhotoSsoToken', [state.token]).then(function(res){
+      setBtnBusy_(extBtn, false);
       if(!res || !res.ok){
         if(win){ try { win.close(); } catch(e) {} }
         if(res && res.code === 'AUTH'){
@@ -4656,6 +4736,7 @@ window.__SMD_MODE__ = 'app';
       if(win){ try { win.location.href = res.url; } catch(e) { try { win.location = res.url; } catch(e2) {} } }
       else toast('새 창이 막혔습니다. 브라우저 설정을 확인해 주세요.');
     }).catch(function(){
+      setBtnBusy_(extBtn, false);
       if(win){ try { win.close(); } catch(e) {} }
       toast('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.');
     });
@@ -4750,31 +4831,41 @@ window.__SMD_MODE__ = 'app';
       } else toast('홈 화면에 추가한 앱에서 알림을 켤 수 있습니다.');
       return Promise.resolve(false);
     }
+    var peBtns = $$('[data-act="push-enable"], [data-act="push-intro-enable"]');
+    function peBusyEnd(){ peBtns.forEach(function(b){ setBtnBusy_(b, false); }); }
+    peBtns.forEach(function(b){ setBtnBusy_(b, true); });
     // iOS: 클릭 이벤트 핸들러 안에서 곧바로 호출(앞에 다른 await 금지)
     return Notification.requestPermission().then(function(perm){
-      if(perm !== 'granted'){ renderMe(); return false; }
+      if(perm !== 'granted'){ peBusyEnd(); renderMe(); return false; }
       return pushGetToken_().then(function(token){ return pushSaveToken_(token); }).then(function(){
-        renderMe(); toast('알림을 켰습니다. 테스트 알림으로 확인해 보세요.');
+        peBusyEnd(); renderMe(); toast('알림을 켰습니다. 테스트 알림으로 확인해 보세요.');
         return true;
       }).catch(function(){
-        renderMe(); toast('알림을 켜지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+        peBusyEnd(); renderMe(); toast('알림을 켜지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
         return false;
       });
+    }, function(){
+      peBusyEnd(); renderMe(); return false;
     });
   }
   function pushDisable_(){
+    var pdBtns = $$('.push-btns [data-act="push-disable"]');
+    pdBtns.forEach(function(b){ setBtnBusy_(b, true); });
+    function pdBusyEnd(){ pdBtns.forEach(function(b){ setBtnBusy_(b, false); }); }
     var p;
     try {
       if(window.__SMD_PUSH_MOCK__) p = window.__SMD_PUSH_MOCK__.deleteToken();
       else p = pushLoadSdk_().then(function(fm){ return fm.mod.deleteToken(fm.messaging); });
     } catch(e){ p = Promise.resolve(); }
-    return Promise.resolve(p).catch(function(){})
+    var out = Promise.resolve(p).catch(function(){})
       .then(function(){ return Backend.call('apiRemovePushToken', [state.token, store.get('push_token') || '']).catch(function(){}); })
       .then(function(){
         store.remove('push_token'); store.remove('push_owner'); store.remove('push_synced'); store.remove('push_prefs');
         state.push = { enabled: false };
         renderMe(); toast('이 기기의 알림을 껐습니다.');
       });
+    out.then(pdBusyEnd, pdBusyEnd);
+    return out;
   }
   function pushToggle_(kind, on){
     if(!kind) return;
@@ -4795,15 +4886,16 @@ window.__SMD_MODE__ = 'app';
   function pushSendTest_(){
     if(state.pushTestBusy) return;
     state.pushTestBusy = true;
-    var btn = $('#pushTestBtn'); if(btn) btn.disabled = true;
-    Backend.call('apiSendTestPush', [state.token]).then(function(res){
-      state.pushTestBusy = false; if(btn) btn.disabled = false;
+    var btn = $('#pushTestBtn');
+    setBtnBusy_(btn, true);
+    return Backend.call('apiSendTestPush', [state.token]).then(function(res){
+      state.pushTestBusy = false; setBtnBusy_(btn, false);
       if(res && res.ok){
         if(res.sent > 0) toast('테스트 알림을 보냈습니다. 잠시 후 도착합니다.');
         else toast('알림을 보낼 수 있는 기기가 없습니다. 알림을 먼저 켜 주세요.');
       } else toast((res && res.error) || '테스트 알림을 보내지 못했습니다.');
     }).catch(function(){
-      state.pushTestBusy = false; if(btn) btn.disabled = false;
+      state.pushTestBusy = false; setBtnBusy_(btn, false);
       toast('테스트 알림을 보내지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
     });
   }
@@ -4944,7 +5036,10 @@ window.__SMD_MODE__ = 'app';
     if(act === 'goto-tab'){ setTab(el.dataset.tab); }
     else if(act === 'login-quick'){
       var q = ((META && META.quickLogin) || []).filter(function(x){ return x.id === el.dataset.id; })[0];
-      if(q) attemptLogin(q.name, q.pin);
+      if(q && el.getAttribute('data-busy') !== '1'){
+        setBtnBusy_(el, true);
+        Promise.resolve(attemptLogin(q.name, q.pin)).then(function(){ setBtnBusy_(el, false); }, function(){ setBtnBusy_(el, false); });
+      }
     }
     else if(act === 'open-seg'){ if(el.dataset.seg === 'bulletin') state.bulletinId = null; setTab('notices'); state.seg = el.dataset.seg; state.noticeOpen = null; renderNotices(); viewNotices.scrollTop = 0; }
     else if(act === 'open-past-bulletins'){ openPastBulletins(); }
@@ -5210,7 +5305,7 @@ window.__SMD_MODE__ = 'app';
     if(restoreTimer){ clearTimeout(restoreTimer); restoreTimer = null; }
     restoring = true;
     showRestoreBox('busy');
-    Backend.call('apiGetAppData', [token]).then(function(res){
+    return Backend.call('apiGetAppData', [token]).then(function(res){
       if(seq !== restoreSeq) return;
       if(res && res.ok){
         restoring = false;
@@ -5240,7 +5335,8 @@ window.__SMD_MODE__ = 'app';
   }
   function restoreRetryNow(){
     state.restoreTries = 0;
-    restoreSession();
+    setBtnBusy_(restoreRetry, true);
+    Promise.resolve(restoreSession()).then(function(){ setBtnBusy_(restoreRetry, false); }, function(){ setBtnBusy_(restoreRetry, false); });
   }
   function restoreForget(){
     // 사용자가 [저장된 로그인 정보 지우고 다시 로그인]을 직접 누른 경우에만 지운다
