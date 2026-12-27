@@ -2067,6 +2067,33 @@ window.__SMD_MODE__ = 'app';
       }
     } catch(e){}
   })();
+  // ---------- 앱 아이콘 배지 지우기 (2026-12-28 · W3C Badging API) ----------
+  //  · 홈 화면 아이콘의 빨간 숫자 배지 — 앱을 열 때(init) · 다시 화면에 올라올 때(visibilitychange='visible') ·
+  //    앱이 앞에 떠 있을 때 알림(smd-push)이 오면 지웁니다. sw.js 의 읽지 않은 알림 카운터(IndexedDB)도
+  //    SMD_CLEAR_BADGE 메시지로 0으로 맞춥니다. (sw.js v5 push 핸들러가 +1 → setAppBadge)
+  //  · Badging API 가 없는 브라우저(아이폰 Safari 일반 탭 등)에서는 조용히 넘어갑니다.
+  function postSwMessage_(msg){
+    try {
+      var sw = navigator.serviceWorker;
+      if(!sw || !sw.ready) return;
+      if(sw.controller){ try { sw.controller.postMessage(msg); } catch(e){} }
+      sw.ready.then(function(reg){
+        try { if(reg && reg.active && reg.active !== sw.controller) reg.active.postMessage(msg); } catch(e){}
+      }).catch(function(){});
+    } catch(e){}
+  }
+  function clearAppBadge_(){
+    try {
+      if('clearAppBadge' in navigator && typeof navigator.clearAppBadge === 'function'){
+        var p = navigator.clearAppBadge();
+        if(p && typeof p.catch === 'function') p.catch(function(){});
+      }
+    } catch(e){}
+    postSwMessage_({ type: 'SMD_CLEAR_BADGE' });
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible') clearAppBadge_();
+  });
   // 안드로이드인지 — navigator.userAgent 에 Android. 미리보기(Preview)에서는 주소 끝에 ?android=1 을 붙이면
   // 안드로이드 화면을 테스트용으로 볼 수 있다.
   function isAndroidDevice(){
@@ -4898,6 +4925,7 @@ window.__SMD_MODE__ = 'app';
         var d = e.data || {};
         if(d.type === 'smd-push-click' && d.link) pushHandleLink_(d.link);
         else if(d.type === 'smd-push' && state.token){
+          if(document.visibilityState === 'visible') clearAppBadge_();
           Backend.call('apiGetAppData', [state.token]).then(function(res){
             if(res && res.ok){ applyData(res); if(res.user) state.user = res.user; if(state.tab === 'home') renderHome(); }
           }).catch(function(){});
@@ -5230,6 +5258,7 @@ window.__SMD_MODE__ = 'app';
     if(!state.token && !restoring && getStoredToken()) restoreRetryNow();
   });
   function init(){
+    clearAppBadge_();   // 앱을 열면 홈 화면 아이콘의 빨간 숫자 배지를 지운다 (sw.js 카운터도 0)
     $('#dirSearchIcon').innerHTML = ICON.search;
     // 새로고침 뒤 남은 사진 히스토리 칸({ view:'photos' })은 치운다 — 사진은 버튼을 눌러 다시 열게 한다
     try { if(history.state && history.state.view === 'photos') history.replaceState(null, ''); } catch(e) {}
