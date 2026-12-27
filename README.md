@@ -16,9 +16,9 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 
 ## 파일
 - `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
-- `app.html` — 교인수첩 앱 화면 (v17 빌드 산출물 · 주일예배 1·2부 `기도 → 성경봉독 → 본문 → 설교`. `church-member-directory/app.html`과 같은 파일)
+- `app.html` — 교인수첩 앱 화면 (v18 빌드 산출물 · 로그인 유지 보강: 세션 확인 중·일시 오류 때 90일 토큰 보존과 자동 재시도, 명시적 `AUTH` 일 때만 토큰 삭제. 장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
 - `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
-- `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v2)
+- `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v3 · `no-cache` 재검증)
 - `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
 - `sungkwang-directory.mobileconfig` — 2026-12-23부터 페이지에서 쓰지 않는 이전 프로파일 파일
 
@@ -26,6 +26,10 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 - **아이폰**: 「성광 교인수첩 열기」 → Safari 아래쪽 공유 버튼(□↑) → 「홈 화면에 추가」 → 「추가」 → 바탕화면 「성광교인수첩」 아이콘
 - **안드로이드**: 설치 페이지의 「안드로이드 앱 설치하기」 → Chrome 「설치」 (manifest + sw.js PWA)
 - **QR코드**: `qr-sungkwang-directory.png` → https://coccult-cmyk.github.io/sungkwang-directory/
+
+## 앱 화면 갱신 기록
+- v17 (2026-12-27 09:00) — 주일예배 1·2부 `기도 → 성경봉독 → 본문 → 설교`
+- v18 (2026-12-27) — 로그인 계속 풀림 수정(세션 확인 중·일시 오류 때 저장 토큰 보존, 자동 재시도 3회 + [다시 시도] 안내, 서버 `AUTH` 일 때만 토큰 삭제, 요청 타임아웃 45초, 읽기 계열 1회 자동 재시도) · 장소명 `예루살렘성전` · `sw.js` 캐시 v3
 
 ## app.html 갱신 방법 (v17 이후)
 1. `python3 work/church-member-directory/build_app.py --today YYYY-MM-DD`

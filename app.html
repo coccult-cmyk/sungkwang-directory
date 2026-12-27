@@ -1546,6 +1546,27 @@ button.d-event .d-desc{display:block;margin-top:4px;font-size:11.5px;line-height
   .photo-confirm-card .photo-confirm-preview{width:156px;height:208px}
 }
 
+/* ============================================================
+   v18 (2026-12-27) — 로그인 유지: 세션 확인 · 재시도 안내
+   저장된 90일 토큰을 그대로 둔 채 서버 확인이 늦거나 실패하면 로그인 폼 대신 보여 준다.
+   ============================================================ */
+.restore-box{
+  margin-top:24px;background:#fff;border:1px solid var(--line);border-radius:22px;padding:26px 18px 18px;
+  display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;
+  box-shadow:0 2px 4px rgba(20,30,50,.03), 0 18px 36px rgba(20,30,50,.07);
+}
+.restore-box .rb-spin{
+  width:34px;height:34px;border-radius:50%;border:3px solid #DCE3EE;border-top-color:var(--navy);
+  animation:rbSpin .9s linear infinite;
+}
+.restore-box.failed .rb-spin{display:none}
+@keyframes rbSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion: reduce){.restore-box .rb-spin{animation:none}}
+.restore-box .rb-title{margin:2px 0 0;font-size:16px;font-weight:800;letter-spacing:-.3px;color:var(--navy)}
+.restore-box .rb-desc{margin:0;font-size:13px;line-height:1.6;font-weight:600;color:var(--ink-2);word-break:keep-all}
+.restore-box .rb-btn{width:100%;min-height:52px;font-size:15.5px;border-radius:14px;margin-top:2px}
+.restore-box .rb-forget{min-height:46px;font-size:13.5px;font-weight:700;color:var(--ink-2)}
+
 </style>
 </head>
 <body>
@@ -1563,6 +1584,14 @@ button.d-event .d-desc{display:block;margin-top:4px;font-size:11.5px;line-height
               <div class="logo logo-login" role="img" aria-label="영도 성광교회 로고"></div>
               <h1>성광교회 모바일 교인수첩</h1>
               <p>성도 여러분을 위한 교인수첩 · 교회 소식</p>
+            </div>
+            <!-- v18 — 세션 확인 · 재시도 안내 (저장된 로그인 정보는 서버가 AUTH 를 알려 줄 때만 지웁니다) -->
+            <div class="restore-box" id="restoreBox" hidden role="status" aria-live="polite">
+              <div class="rb-spin" aria-hidden="true"></div>
+              <p class="rb-title" id="restoreTitle">로그인 정보를 확인하고 있습니다</p>
+              <p class="rb-desc" id="restoreDesc">잠시만 기다려 주세요. 저장된 로그인 정보는 그대로 보관되어 있습니다.</p>
+              <button class="btn btn-primary rb-btn" type="button" id="restoreRetry" data-act="restore-retry" hidden>다시 시도</button>
+              <button class="btn btn-outline rb-btn rb-forget" type="button" id="restoreForget" data-act="restore-forget" hidden>저장된 로그인 정보 지우고 다시 로그인</button>
             </div>
             <form class="login-card" id="loginForm" autocomplete="on" novalidate>
               <label class="field">
@@ -2021,7 +2050,43 @@ window.__SMD_MODE__ = 'app';
   //  · GitHub Pages 고정 도메인(app.html, v16): 같은 Apps Script 웹앱의 doPost JSON API 를 fetch 로 호출.
   //      Content-Type: text/plain → CORS preflight 없이 바로 POST, 응답은 { ok, result } JSON.
   //  · 미리보기(Preview.html): window.SMDMock.
-  var GAS_FETCH_TIMEOUT_MS = 30000;
+  // v18 — Apps Script 콜드스타트를 고려해 30초 → 45초. 네트워크 순단·타임아웃 같은 일시 오류는
+  //        읽기·로그인 계열 요청(apiLogin · apiGetAppData 등)에 한해 한 번 더 자동으로 시도합니다.
+  //        (비밀번호 변경 · 정보/사진 저장처럼 한 번만 실행돼야 하는 요청은 자동 재시도하지 않습니다.)
+  var GAS_FETCH_TIMEOUT_MS = 45000;
+  var GAS_FETCH_RETRY_ACTIONS = ['apiLogin', 'apiLogout', 'apiMe', 'apiGetAppData', 'apiGetMyProfile', 'apiGetPhotoSsoToken'];
+  var GAS_FETCH_RETRY_DELAY_MS = 800;
+  function gasFetchError_(msg, network){
+    var e = new Error(msg);
+    if (network) e.network = true;
+    return e;
+  }
+  function gasPostJson_(fn, args){
+    var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, GAS_FETCH_TIMEOUT_MS) : null;
+    function clearTimer(){ if (timer) { clearTimeout(timer); timer = null; } }
+    return fetch(APP_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      cache: 'no-store',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: fn, args: args }),
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(function(res){
+      clearTimer();
+      if (!res.ok) throw gasFetchError_('서버 응답에 문제가 있습니다. (' + res.status + ')', true);
+      return res.json().catch(function(){ throw gasFetchError_('서버 응답을 읽지 못했습니다.', true); });
+    }, function(err){
+      clearTimer();
+      throw gasFetchError_('서버에 연결할 수 없습니다.', true);
+    }).then(function(data){
+      if (data && data.ok === true) return data.result;
+      var msg = (data && data.error) || '요청을 처리하지 못했습니다.';
+      var e2 = new Error(msg);
+      e2.code = (data && data.code) || 'SERVER_ERROR';
+      throw e2;
+    });
+  }
   var Backend = {
     call: function(fn, args){
       args = Array.isArray(args) ? args : [];
@@ -2037,30 +2102,15 @@ window.__SMD_MODE__ = 'app';
         });
       }
       if (typeof fetch !== 'function') return Promise.reject(new Error('서버에 연결할 수 없습니다.'));
-      var ctrl = (typeof AbortController === 'function') ? new AbortController() : null;
-      var timer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, GAS_FETCH_TIMEOUT_MS) : null;
-      function clearTimer(){ if (timer) { clearTimeout(timer); timer = null; } }
-      return fetch(APP_URL, {
-        method: 'POST',
-        redirect: 'follow',
-        cache: 'no-store',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ action: fn, args: args }),
-        signal: ctrl ? ctrl.signal : undefined
-      }).then(function(res){
-        clearTimer();
-        if (!res.ok) throw new Error('서버 응답에 문제가 있습니다. (' + res.status + ')');
-        return res.json();
-      }, function(err){
-        clearTimer();
-        throw (err instanceof Error) ? err : new Error('서버에 연결할 수 없습니다.');
-      }).then(function(data){
-        if (data && data.ok === true) return data.result;
-        var msg = (data && data.error) || '요청을 처리하지 못했습니다.';
-        var e2 = new Error(msg);
-        e2.code = (data && data.code) || 'SERVER_ERROR';
-        throw e2;
-      });
+      var p = gasPostJson_(fn, args);
+      if (GAS_FETCH_RETRY_ACTIONS.indexOf(fn) >= 0) {
+        p = p.catch(function(err){
+          if (!err || err.network !== true) throw err;
+          return new Promise(function(resolve){ setTimeout(resolve, GAS_FETCH_RETRY_DELAY_MS); })
+            .then(function(){ return gasPostJson_(fn, args); });
+        });
+      }
+      return p;
     }
   };
 
@@ -2334,7 +2384,7 @@ window.__SMD_MODE__ = 'app';
     editProfile: null, epBusy: false,
     pendingPhoto: null, photoBusy: false,
     photoOpen: false, photoReturnTab: 'home', photoUrl: '',
-    busy: false
+    busy: false, restoreTries: 0
   };
 
   // ---------- DOM 참조 ----------
@@ -2347,6 +2397,11 @@ window.__SMD_MODE__ = 'app';
   var loginRemember = $('#loginRemember');
   var loginError = $('#loginError');
   var loginBtn = $('#loginBtn');
+  var restoreBox = $('#restoreBox');
+  var restoreTitle = $('#restoreTitle');
+  var restoreDesc = $('#restoreDesc');
+  var restoreRetry = $('#restoreRetry');
+  var restoreForget = $('#restoreForget');
   var quickWrap = $('#quickWrap');
   var quickLogin = $('#quickLogin');
   var viewHome = $('#view-home');
@@ -2513,6 +2568,7 @@ window.__SMD_MODE__ = 'app';
     if(!/^\d{4}$/.test(pin)) return showLoginError('비밀번호는 전화번호 뒷자리 숫자 4자리입니다.');
     // '로그인 상태 유지' 체크박스(기본 체크) — 체크하면 서버가 90일 장기 토큰을 발급한다
     if(typeof remember !== 'boolean') remember = loginRemember ? !!loginRemember.checked : true;
+    cancelRestore();
     showLoginError('');
     setLoginBusy(true);
     Backend.call('apiLogin', [name, pin, remember]).then(function(res){
@@ -2528,15 +2584,29 @@ window.__SMD_MODE__ = 'app';
       setStoredToken(token, remember);
       return Backend.call('apiGetAppData', [token]).then(function(data){
         setLoginBusy(false);
-        if(!data || !data.ok){
-          clearStoredToken(); state.token = null; state.remember = false;
-          showLoginError((data && data.error) || '데이터를 불러오지 못했습니다.');
+        if(data && data.ok){
+          loginForm.reset();
+          enterApp(data);
           return;
         }
+        if(data && data.code === 'AUTH'){
+          clearStoredToken(); state.token = null; state.remember = false;
+          showLoginError(data.error || '로그인이 만료되었습니다. 다시 로그인해 주세요.');
+          return;
+        }
+        // v18 — 로그인은 됐고 토큰도 저장됐다. 앱 데이터만 못 불러왔을 때는 저장한 토큰을
+        //        지우지 않고 세션 확인 화면에서 자동으로 다시 시도한다.
         loginForm.reset();
-        enterApp(data);
+        state.restoreTries = 0;
+        restoreSession();
+      }, function(){
+        // v18 — 데이터 요청이 네트워크 오류로 실패해도 저장한 토큰은 그대로 둔다
+        setLoginBusy(false);
+        loginForm.reset();
+        state.restoreTries = 0;
+        restoreSession();
       });
-    }).catch(function(){
+    }, function(){
       setLoginBusy(false);
       showLoginError('연결에 문제가 있습니다. 잠시 뒤 다시 시도해 주세요.');
     });
@@ -2573,6 +2643,7 @@ window.__SMD_MODE__ = 'app';
   function doLogout(){
     var token = state.token;
     state.token = null; state.user = null; state.remember = false; state.hasCustomPassword = null;
+    cancelRestore();
     clearStoredToken();
     resetViewState();
     mainScreen.hidden = true;
@@ -4604,6 +4675,8 @@ window.__SMD_MODE__ = 'app';
     else if(act === 'photo-confirm-repick'){ closePhotoConfirm(true); openPhotoPicker(); }
     else if(act === 'photo-confirm-close'){ closePhotoConfirm(true); }
     else if(act === 'logout'){ doLogout(); }
+    else if(act === 'restore-retry'){ restoreRetryNow(); }
+    else if(act === 'restore-forget'){ restoreForget(); }
     else if(act === 'open-photos'){ openPhotos(); }
     else if(act === 'photos-back'){ closePhotos(); }
     else if(act === 'photos-reload'){ loadPhotoApp(); }
@@ -4693,22 +4766,105 @@ window.__SMD_MODE__ = 'app';
   window.addEventListener('popstate', function(){
     if(state.photoOpen) closePhotos(true);
   });
+  // ---------- 세션 복원 (v16 → v18) ----------
+  //  · 서버가 명시적으로 AUTH(만료 · 비밀번호 변경 · 교적삭제대기)를 돌려줄 때만 저장된 토큰을 지운다.
+  //  · 네트워크 순단 · 타임아웃 · 서버 일시 오류에는 90일 토큰을 그대로 보관한 채 자동으로 다시 확인하고,
+  //    그래도 안 되면 로그인 화면 대신 [다시 시도] 안내를 보여 준다. (토큰을 절대 먼저 지우지 않는다)
+  var RESTORE_RETRY_DELAYS = [1200, 3500, 7000];
+  var restoreTimer = null;
+  var restoreSeq = 0;
+  var restoring = false;
+  function showRestoreBox(mode, msg){
+    if(!restoreBox) return;
+    var failed = (mode === 'failed');
+    restoreBox.hidden = false;
+    if(failed) restoreBox.classList.add('failed'); else restoreBox.classList.remove('failed');
+    if(loginForm) loginForm.hidden = true;
+    if(restoreTitle) restoreTitle.textContent = failed ? '연결이 잠시 원활하지 않습니다' : '로그인 정보를 확인하고 있습니다';
+    if(restoreDesc) restoreDesc.textContent = msg || (failed
+      ? '저장된 로그인 정보는 그대로 보관되어 있습니다. 잠시 뒤 [다시 시도]를 눌러 주세요.'
+      : '잠시만 기다려 주세요. 저장된 로그인 정보는 그대로 보관되어 있습니다.');
+    if(restoreRetry) restoreRetry.hidden = !failed;
+    if(restoreForget) restoreForget.hidden = !failed;
+  }
+  function hideRestoreBox(){
+    if(restoreTimer){ clearTimeout(restoreTimer); restoreTimer = null; }
+    if(restoreBox){ restoreBox.hidden = true; restoreBox.classList.remove('failed'); }
+    if(loginForm) loginForm.hidden = false;
+  }
+  function cancelRestore(){
+    restoreSeq++;
+    restoring = false;
+    hideRestoreBox();
+  }
+  function scheduleRestoreRetry(seq){
+    state.restoreTries = (state.restoreTries || 0) + 1;
+    var delay = RESTORE_RETRY_DELAYS[state.restoreTries - 1];
+    if(delay !== undefined){
+      showRestoreBox('busy', '연결이 잠시 원활하지 않습니다. 자동으로 다시 확인하고 있습니다… (' + state.restoreTries + '/' + RESTORE_RETRY_DELAYS.length + ')');
+      restoreTimer = setTimeout(function(){
+        restoreTimer = null;
+        if(seq === restoreSeq) restoreSession();
+      }, delay);
+      return;
+    }
+    restoring = false;
+    showRestoreBox('failed');
+  }
   function restoreSession(){
     var token = getStoredToken();
-    if(!token) return;
+    if(!token){ restoring = false; hideRestoreBox(); return; }
+    var seq = ++restoreSeq;
+    if(restoreTimer){ clearTimeout(restoreTimer); restoreTimer = null; }
+    restoring = true;
+    showRestoreBox('busy');
     Backend.call('apiGetAppData', [token]).then(function(res){
+      if(seq !== restoreSeq) return;
       if(res && res.ok){
+        restoring = false;
+        state.restoreTries = 0;
         state.token = token;
         state.remember = !!store.get('token');   // localStorage 에 있으면 '로그인 상태 유지' 세션
+        hideRestoreBox();
         enterApp(res);
-      } else {
-        // 만료 · 비밀번호 변경 · 교적삭제대기 등 서버 검증 실패 → 저장된 토큰을 깔끔히 지우고 로그인 화면
+        return;
+      }
+      if(res && res.code === 'AUTH'){
+        // 서버가 명시적으로 만료를 알려 준 경우에만 저장된 토큰을 깔끔히 지우고 로그인 화면으로
+        restoring = false;
+        state.restoreTries = 0;
         clearStoredToken();
         state.token = null; state.remember = false;
-        if(res && res.code === 'AUTH') showLoginError(res.error || '로그인이 만료되었습니다. 다시 로그인해 주세요.');
+        hideRestoreBox();
+        showLoginError(res.error || '로그인이 만료되었습니다. 다시 로그인해 주세요.');
+        return;
       }
-    }).catch(function(){ clearStoredToken(); state.token = null; state.remember = false; });
+      // AUTH 가 아닌 실패(SERVER 등 일시 오류) — 저장된 토큰은 그대로 두고 다시 시도
+      scheduleRestoreRetry(seq);
+    }).catch(function(){
+      if(seq !== restoreSeq) return;
+      scheduleRestoreRetry(seq);
+    });
   }
+  function restoreRetryNow(){
+    state.restoreTries = 0;
+    restoreSession();
+  }
+  function restoreForget(){
+    // 사용자가 [저장된 로그인 정보 지우고 다시 로그인]을 직접 누른 경우에만 지운다
+    cancelRestore();
+    state.restoreTries = 0;
+    state.token = null; state.remember = false;
+    clearStoredToken();
+    showLoginError('');
+  }
+  // 앱이 다시 화면에 올라오거나(백그라운드 → 포그라운드) 네트워크가 돌아오면 실패한 세션 확인을 자동 재시도
+  document.addEventListener('visibilitychange', function(){
+    if(document.visibilityState === 'visible' && !state.token && !restoring && getStoredToken()) restoreRetryNow();
+  });
+  window.addEventListener('online', function(){
+    if(!state.token && !restoring && getStoredToken()) restoreRetryNow();
+  });
   function init(){
     $('#dirSearchIcon').innerHTML = ICON.search;
     // 새로고침 뒤 남은 사진 히스토리 칸({ view:'photos' })은 치운다 — 사진은 버튼을 눌러 다시 열게 한다
