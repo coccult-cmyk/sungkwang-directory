@@ -11,14 +11,14 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 - Apps Script `/exec`는 화면을 `script.googleusercontent.com` 임시 샌드박스 iframe에 띄우므로, 아이폰 Safari(홈 화면 웹앱)에서 `localStorage`가 막히거나 초기화되어 90일 로그인 유지 토큰이 자꾸 풀렸습니다.
 - 앱 화면을 이 저장소의 `app.html`로 옮겨 `coccult-cmyk.github.io` 고정 출처에서 실행합니다. 상단 Google Apps Script 회색 경고 띠도 사라집니다.
 - `app.html`은 `window.google && google.script && google.script.run` 이 있으면 기존처럼 `google.script.run`을 쓰고(`/exec` 안에서는 그대로 호환), 없으면 같은 Apps Script 웹앱의 `doPost`에 `fetch(..., { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, args }) })`로 요청합니다.
-- `doPost`는 9개 `api*` 함수(`apiLogin` `apiLogout` `apiMe` `apiGetPhotoSsoToken` `apiGetAppData` `apiChangePassword` `apiGetMyProfile` `apiUpdateMyProfile` `apiUpdateMyPhoto`)만 정확히 일치할 때 실행하고, 그 밖의 이름은 `FORBIDDEN`으로 차단합니다.
+- `doPost`는 성도용 13개 `api*` 함수(`apiLogin` `apiLogout` `apiMe` `apiGetPhotoSsoToken` `apiGetAppData` `apiChangePassword` `apiGetMyProfile` `apiUpdateMyProfile` `apiUpdateMyPhoto` + v20 `apiSavePushToken` `apiRemovePushToken` `apiGetPushPrefs` `apiSendTestPush`)만 정확히 일치할 때 실행하고, 관리자용 `apiAdminSendPush`는 화이트리스트 밖의 `ADMIN_POST_ACTIONS` 분기에서 공유 비밀키(`SMD_PUSH_ADMIN_KEY`, 스크립트 속성)를 검증해 따로 처리하며, 그 밖의 이름은 `FORBIDDEN`으로 차단합니다.
 - **`app.html`에는 성도 데이터·사진·전화번호·비밀키가 들어 있지 않습니다** (화면 코드만 있는 정적 파일, 데이터는 로그인 뒤 API에서만 내려옵니다). 공개 저장소이므로 앞으로도 개인정보를 넣으면 안 됩니다.
 
 ## 파일
 - `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
-- `app.html` — 교인수첩 앱 화면 (v18 빌드 산출물 · 로그인 유지 보강: 세션 확인 중·일시 오류 때 90일 토큰 보존과 자동 재시도, 명시적 `AUTH` 일 때만 토큰 삭제. 장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
+- `app.html` — 교인수첩 앱 화면 (v20 빌드 산출물 · FCM 웹 푸시 알림(로그인 직후 안내 카드·내 정보 알림 설정) + v19 로그인 기록·v18 로그인 유지 보강·장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
 - `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
-- `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v3 · `no-cache` 재검증)
+- `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v4 · `no-cache` 재검증 · `push`/`notificationclick` 푸시 수신 통합)
 - `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
 - `sungkwang-directory.mobileconfig` — 2026-12-23부터 페이지에서 쓰지 않는 이전 프로파일 파일
 
@@ -30,6 +30,7 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 ## 앱 화면 갱신 기록
 - v17 (2026-12-27 09:00) — 주일예배 1·2부 `기도 → 성경봉독 → 본문 → 설교`
 - v18 (2026-12-27) — 로그인 계속 풀림 수정(세션 확인 중·일시 오류 때 저장 토큰 보존, 자동 재시도 3회 + [다시 시도] 안내, 서버 `AUTH` 일 때만 토큰 삭제, 요청 타임아웃 45초, 읽기 계열 1회 자동 재시도) · 장소명 `예루살렘성전` · `sw.js` 캐시 v3
+- **v20 (2026-12-27)** — 🔔 **FCM 웹 푸시 알림**: 로그인 직후 1회 안내 카드([🔔 알림 받기]·[나중에], 아이폰 Safari 일반 탭에는 홈 화면 추가 안내) · `내 정보 → 🔔 알림 설정`(켜기/끄기·유형별 공지·주보·긴급 토글·[테스트 알림 보내기]) · `sw.js` 단일 통합(v4, `push`·`notificationclick` 핸들러 — 별도 `firebase-messaging-sw.js` 없음) · 공개 설정 `window.__SMD_PUSH__`(Firebase 프로젝트 `sungkwang-directory`, 비밀키 없음)
 
 ## app.html 갱신 방법 (v17 이후)
 1. `python3 work/church-member-directory/build_app.py --today YYYY-MM-DD`
