@@ -678,6 +678,9 @@ img{max-width:100%}
 .kv .k{flex:0 0 40px;font-size:10.5px;font-weight:800;color:var(--muted);padding-top:2px;letter-spacing:-.1px}
 .kv .v{flex:1;min-width:0;font-weight:800;color:var(--ink-2);word-break:keep-all;overflow-wrap:anywhere}
 .kv .v.tbd,.tbd{color:#98A1AF;font-weight:600}
+/* v17 — 주일예배 1·2부 칸에 「성경봉독」(4자) 라벨이 한 줄에 들어가도록 라벨 폭만 살짝 넓힌다 */
+.svc-col .kv{gap:4px}
+.svc-col .kv .k{flex:0 0 42px;font-size:10px;white-space:nowrap}
 .b-row .b-val .tbd{font-weight:600}
 .b-news li .what{font-weight:700;flex:1;min-width:0}
 .b-empty{margin:2px 0 4px;font-size:12px;color:var(--muted);font-weight:600}
@@ -3715,10 +3718,10 @@ window.__SMD_MODE__ = 'app';
       '<section class="card b-card" id="bSunday"><h3>주일예배 <span class="b-sub">1부 · 2부</span></h3>' +
         '<div class="svc-grid">' +
           '<div class="svc-col" data-svc="1부"><div class="svc-head">1부 <em>오전 9:00</em></div>' +
-            kvHtml('기도', s1['기도'], '예배1부기도', emptyMark) + kvHtml('본문', s1['본문'], '예배1부본문', emptyMark) + kvHtml('설교', s1['설교제목'], '예배1부설교제목', emptyMark) +
+            kvHtml('기도', s1['기도'], '예배1부기도', emptyMark) + kvHtml('성경봉독', s1['성경봉독'], '예배1부성경봉독', emptyMark) + kvHtml('본문', s1['본문'], '예배1부본문', emptyMark) + kvHtml('설교', s1['설교제목'], '예배1부설교제목', emptyMark) +
           '</div>' +
           '<div class="svc-col" data-svc="2부"><div class="svc-head">2부 <em>오전 11:00</em></div>' +
-            kvHtml('기도', s2['기도'], '예배2부기도', emptyMark) + kvHtml('본문', s2['본문'], '예배2부본문', emptyMark) + kvHtml('설교', s2['설교제목'], '예배2부설교제목', emptyMark) +
+            kvHtml('기도', s2['기도'], '예배2부기도', emptyMark) + kvHtml('성경봉독', s2['성경봉독'], '예배2부성경봉독', emptyMark) + kvHtml('본문', s2['본문'], '예배2부본문', emptyMark) + kvHtml('설교', s2['설교제목'], '예배2부설교제목', emptyMark) +
           '</div>' +
         '</div>' +
         '<div class="b-list" style="margin-top:6px"><div class="b-row" data-field="찬양"><span class="b-name">찬양</span><span class="b-val">' +
