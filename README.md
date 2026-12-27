@@ -16,7 +16,7 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 
 ## 파일
 - `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
-- `app.html` — 교인수첩 앱 화면 (v16 빌드 산출물. `church-member-directory/app.html`과 같은 파일)
+- `app.html` — 교인수첩 앱 화면 (v17 빌드 산출물 · 주일예배 1·2부 `기도 → 성경봉독 → 본문 → 설교`. `church-member-directory/app.html`과 같은 파일)
 - `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
 - `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v2)
 - `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
