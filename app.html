@@ -1592,9 +1592,51 @@ button.d-event .d-desc{display:block;margin-top:4px;font-size:11.5px;line-height
 .push-btns .btn{min-height:42px;font-size:12.5px;padding:0 6px}
 .push-off-btn{color:#B42318;border-color:#F1C9C4}
 .push-note{margin:8px 0 0;font-size:11px;line-height:1.5;font-weight:600;color:var(--muted);word-break:keep-all}
-.push-intro-card .push-intro-ios{margin-top:8px;padding:8px 10px;border-radius:12px;background:var(--gold-soft);border:1px solid var(--gold-line);font-size:12px;font-weight:700;color:var(--gold-deep)}
-.push-intro-card .push-intro-ios[hidden]{display:none}
-.push-intro-install{margin-top:10px;background:none;border:none;padding:6px 4px;font-size:12px;font-weight:700;color:var(--muted);text-decoration:underline;cursor:pointer}
+
+/* ============================================================
+   v22 (2026-12-28) — 홈 첫 화면 푸시 알림 허락 공지 카드 (#pushBanner)
+   홈 맨 위(hero 위) · 남색·금색 카드 · [🔔 알림 받기] + [닫기](오늘 하루만 숨김)
+   아이폰 Safari 일반 탭(.is-ios) · 차단(.is-denied) 변형
+   ============================================================ */
+.push-banner{
+  display:flex;align-items:flex-start;gap:10px;
+  margin:0 0 12px;padding:13px 13px 12px 12px;border-radius:18px;
+  background:linear-gradient(150deg,#1B2A4A 0%,#243A61 100%);
+  border:1.5px solid var(--gold);
+  box-shadow:0 8px 20px rgba(27,42,74,.22);
+  color:#fff;
+}
+.push-banner .pbn-ico{
+  flex:0 0 36px;width:36px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;
+  background:rgba(241,215,158,.16);border:1px solid rgba(241,215,158,.5);font-size:17px;
+}
+.push-banner .pbn-main{flex:1;min-width:0}
+.push-banner .pbn-title{display:block;font-size:14.5px;font-weight:800;line-height:1.35;letter-spacing:-.25px;color:#F6D999}
+.push-banner .pbn-text{margin:3px 0 10px;font-size:12.5px;line-height:1.5;font-weight:600;color:#E7ECF5;letter-spacing:-.1px;word-break:keep-all}
+.push-banner .pbn-note{margin:-4px 0 9px;font-size:11.5px;line-height:1.5;font-weight:600;color:#B9C5D9;word-break:keep-all}
+.push-banner .pbn-actions{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.push-banner .pbn-enable{
+  flex:1 1 150px;min-height:44px;padding:0 14px;border-radius:12px;border:0;font-size:13.5px;font-weight:800;letter-spacing:-.2px;
+  background:#F6D999;color:#1B2A4A;box-shadow:0 6px 14px rgba(0,0,0,.18);
+}
+.push-banner .pbn-enable:hover{background:#F8DFA8}
+.push-banner .pbn-enable:active{transform:scale(.985)}
+.push-banner .pbn-close{
+  flex:0 0 auto;min-height:44px;padding:0 8px;border:0;background:transparent;
+  font-size:12.5px;font-weight:700;color:#C9D3E4;text-decoration:underline;text-underline-offset:2px;cursor:pointer;
+}
+.push-banner .pbn-install{
+  margin-top:8px;padding:6px 0;border:0;background:none;cursor:pointer;
+  font-size:12px;font-weight:700;color:#F1D79E;text-decoration:underline;text-underline-offset:2px;
+}
+.push-banner.is-denied{background:linear-gradient(150deg,#39465E 0%,#46546B 100%);border-color:#7E8CA3}
+.push-banner.is-denied .pbn-ico{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.28)}
+.push-banner.is-denied .pbn-title{color:#fff}
+@media (max-width: 370px){
+  .push-banner{padding:11px 11px 10px 10px;gap:8px}
+  .push-banner .pbn-ico{flex-basis:30px;width:30px;height:30px;font-size:14px}
+  .push-banner .pbn-enable{flex-basis:120px;font-size:13px}
+}
 
 /* ============================================================
    v21 (2026-12-28) — 버튼 실행 중 스피너(돌아가는 원형 로딩) · 중복 클릭 방지
@@ -2042,21 +2084,7 @@ button[data-busy="1"]{pointer-events:none}
           </div>
         </div>
 
-        <!-- ============ 알림 안내 (v20 · 로그인 직후 1회) ============ -->
-        <div class="overlay modal-overlay" id="pushIntroOverlay" aria-hidden="true">
-          <div class="modal-backdrop" data-act="push-intro-later"></div>
-          <div class="modal-card push-intro-card" role="dialog" aria-modal="true" aria-label="알림 안내">
-            <div class="modal-ico">🔔</div>
-            <h3>알림으로 받아 보세요</h3>
-            <p>새 공지·주보·긴급 소식을 알림으로 받아보세요</p>
-            <p class="push-intro-ios" id="pushIntroIosNote" hidden>아이폰은 홈 화면에 추가한 앱에서 열면 알림을 받을 수 있어요.</p>
-            <div class="modal-btns">
-              <button class="btn btn-outline" type="button" data-act="push-intro-later">나중에</button>
-              <button class="btn btn-primary" type="button" data-act="push-intro-enable">🔔 알림 받기</button>
-            </div>
-            <button class="push-intro-install" type="button" data-act="install-open" id="pushIntroInstall">📲 홈 화면에 추가하는 방법</button>
-          </div>
-        </div>
+        <!-- v22 — v20 로그인 직후 알림 안내 모달은 홈 첫 화면 알림 허용 공지 카드(#pushBanner)로 이동했습니다. -->
 
         <div class="toast" id="toast" role="status" aria-live="polite"></div>
       </div>
@@ -2515,7 +2543,7 @@ window.__SMD_MODE__ = 'app';
     pendingPhoto: null, photoBusy: false,
     photoOpen: false, photoReturnTab: 'home', photoUrl: '',
     busy: false, restoreTries: 0,
-    push: null, pushTestBusy: false
+    push: null, pushTestBusy: false, pushPending: false
   };
 
   // ---------- DOM 참조 ----------
@@ -2582,7 +2610,6 @@ window.__SMD_MODE__ = 'app';
   var photoConfirmOverlay = $('#photoConfirmOverlay');
   var mePhotoInput = $('#mePhotoInput');
   var firstOverlay = $('#firstOverlay');
-  var pushIntroOverlay = $('#pushIntroOverlay');
   var toastEl = $('#toast');
   var headerAvatar = $('#headerAvatar');
   var photoTab = $('#photoTab');
@@ -2757,7 +2784,6 @@ window.__SMD_MODE__ = 'app';
     closeOverlay(sheetOverlay); closeOverlay(specialOverlay); closeOverlay(firstOverlay); closeOverlay(installOverlay); closeOverlay(eventOverlay);
     closeOverlay(sermonOverlay); closeOverlay(sermonCopyOverlay); closeOverlay(careOverlay); closeOverlay(offeringOverlay); closeOverlay(editProfileOverlay); closeOverlay(pastBulletinsOverlay);
     closeOverlay(photoConfirmOverlay);
-    closeOverlay(pushIntroOverlay);
     state.pendingPhoto = null; state.photoBusy = false;
     var pcp = $('#photoConfirmPreview'); if(pcp) pcp.removeAttribute('src');
     resetPhotoView();
@@ -2770,7 +2796,7 @@ window.__SMD_MODE__ = 'app';
     mainScreen.hidden = false;
     updateHeaderAvatar();
     setTab('home');
-    // 로그인 직후: 특별공지 팝업 → (닫으면) 첫 로그인 안내 → (닫으면) 알림 안내 카드(v20)
+    // 로그인 직후: 특별공지 팝업 → (닫으면) 첫 로그인 안내. 알림 허용 공지는 홈 첫 화면 카드(v22)로 보여 준다.
     if(!maybeShowSpecialPopup()) showFirstLoginIfNeeded();
     // v20 — 알림 설정 동기화 · 조용한 재등록 · 알림 링크(?push=) 열기
     pushRefreshPrefs_();
@@ -2797,7 +2823,7 @@ window.__SMD_MODE__ = 'app';
         }
       } catch(e){}
     }
-    state.push = null; state.pushTestBusy = false;
+    state.push = null; state.pushTestBusy = false; state.pushPending = false;
     state.token = null; state.user = null; state.remember = false; state.hasCustomPassword = null;
     cancelRestore();
     clearStoredToken();
@@ -2820,12 +2846,12 @@ window.__SMD_MODE__ = 'app';
   function showFirstLoginIfNeeded(){
     var u = state.user;
     if(!u) return false;
-    if(store.get('seen_' + u.ID)) { maybeShowPushIntro_(); return false; }
+    if(store.get('seen_' + u.ID)) return false;
     store.set('seen_' + u.ID, '1');
     openOverlay(firstOverlay);
     return true;
   }
-  function closeFirstLogin(){ closeOverlay(firstOverlay); maybeShowPushIntro_(); }
+  function closeFirstLogin(){ closeOverlay(firstOverlay); }
 
   // ---------- 특별공지 팝업 ----------
   // 특별공지여부=Y 인 공지가 여러 건이면 팝업 상단의 아이콘 탭(알약)을 눌러 골라 봅니다.
@@ -3252,6 +3278,7 @@ window.__SMD_MODE__ = 'app';
     var noticesHtml = homeNotices.map(function(n){ return noticeCard(n); }).join('');
 
     homeBody.innerHTML =
+      pushHomeBannerHtml() +
       pwGuardBannerHtml() +
       '<section class="hero" aria-label="환영 인사">' +
         '<span class="hero-cross" aria-hidden="true"></span>' +
@@ -4831,21 +4858,28 @@ window.__SMD_MODE__ = 'app';
       } else toast('홈 화면에 추가한 앱에서 알림을 켤 수 있습니다.');
       return Promise.resolve(false);
     }
-    var peBtns = $$('[data-act="push-enable"], [data-act="push-intro-enable"]');
+    var peBtns = $$('[data-act="push-enable"], [data-act="push-banner-enable"]');
     function peBusyEnd(){ peBtns.forEach(function(b){ setBtnBusy_(b, false); }); }
+    function peDone(ok){
+      state.pushPending = false;
+      // 실패·취소 직후에는 「아직 안 켜짐」으로 두어 카드가 그대로 남게 한다(재시도 가능)
+      if(!ok && !(state.push && state.push.enabled)) state.push = { enabled: false, prefs: pushLocalPrefs_(), devices: (state.push && state.push.devices) || 0 };
+      peBusyEnd(); refreshPushUi_();
+    }
     peBtns.forEach(function(b){ setBtnBusy_(b, true); });
     // iOS: 클릭 이벤트 핸들러 안에서 곧바로 호출(앞에 다른 await 금지)
     return Notification.requestPermission().then(function(perm){
-      if(perm !== 'granted'){ peBusyEnd(); renderMe(); return false; }
+      if(perm !== 'granted'){ peDone(false); return false; }
+      state.pushPending = true;
       return pushGetToken_().then(function(token){ return pushSaveToken_(token); }).then(function(){
-        peBusyEnd(); renderMe(); toast('알림을 켰습니다. 테스트 알림으로 확인해 보세요.');
+        peDone(true); toast('알림을 켰습니다. 테스트 알림으로 확인해 보세요.');
         return true;
       }).catch(function(){
-        peBusyEnd(); renderMe(); toast('알림을 켜지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
+        peDone(false); toast('알림을 켜지 못했습니다. 잠시 뒤 다시 시도해 주세요.');
         return false;
       });
     }, function(){
-      peBusyEnd(); renderMe(); return false;
+      peDone(false); return false;
     });
   }
   function pushDisable_(){
@@ -4862,7 +4896,7 @@ window.__SMD_MODE__ = 'app';
       .then(function(){
         store.remove('push_token'); store.remove('push_owner'); store.remove('push_synced'); store.remove('push_prefs');
         state.push = { enabled: false };
-        renderMe(); toast('이 기기의 알림을 껐습니다.');
+        refreshPushUi_(); toast('이 기기의 알림을 껐습니다.');
       });
     out.then(pdBusyEnd, pdBusyEnd);
     return out;
@@ -4909,10 +4943,10 @@ window.__SMD_MODE__ = 'app';
       if(res.registered && granted){
         state.push = { enabled: true, prefs: res.prefs || pushLocalPrefs_(), devices: active };
         if(res.prefs) store.set('push_prefs', JSON.stringify(res.prefs));
-      } else if(!store.get('push_token')){
-        state.push = { enabled: false, devices: active };
+      } else if(!(state.push && state.push.enabled) && !state.pushPending){
+        state.push = { enabled: false, prefs: res.prefs || pushLocalPrefs_(), devices: active };
       }
-      if(state.tab === 'me' && state.user) renderMe();
+      refreshPushUi_();
     }).catch(function(){});
   }
   /** 앱을 열 때 무음 재등록 — 토큰이 바뀜/다른 성도(소유자 이전)/7일 지남 이면 저장 */
@@ -4921,30 +4955,104 @@ window.__SMD_MODE__ = 'app';
     var owner = store.get('push_owner');
     var last = Number(store.get('push_synced') || 0);
     var needSave = (owner !== state.user.ID) || (!last) || (Date.now() - last > 7 * 24 * 3600 * 1000);
+    state.pushPending = true;
+    var attempted = false;
+    function resyncDone(ok){
+      state.pushPending = false;
+      if(attempted && !ok && !(state.push && state.push.enabled)){
+        state.push = { enabled: false, prefs: pushLocalPrefs_(), devices: (state.push && state.push.devices) || 0 };
+      }
+      refreshPushUi_();
+    }
     pushGetToken_().then(function(token){
       if(!token) return;
       if(token !== store.get('push_token')) needSave = true;
       if(!needSave) return;
+      attempted = true;
       return pushSaveToken_(token);
-    }).catch(function(){});
+    }).then(function(){ resyncDone(true); }, function(){ resyncDone(false); });
   }
-  /** 로그인 직후 1회 알림 안내 카드 — 아직 허용/거절하지 않은 기기(Notification.permission === 'default')에만 */
-  function pushIntroNeeded_(){
-    if(!pushSupported_()) return false;
-    if(Notification.permission !== 'default') return false;
-    if(store.get('push_intro_done') === '1') return false;
+  /** 알림 상태가 바뀌었을 때 지금 보고 있는 화면(홈 카드 · 내 정보 설정 카드)을 다시 그린다 */
+  function refreshPushUi_(){
+    if(!state.user) return;
+    if(state.tab === 'home') renderHome();
+    else if(state.tab === 'me') renderMe();
+  }
+  // ---------- 홈 첫 화면 알림 허용 공지 카드 (v22) ----------
+  //  · 로그인한 성도가 홈(첫 화면)에 들어올 때마다 — 이미 로그인해 둔 분·다시 접속한 분 포함 —
+  //    아직 알림이 켜져 있지 않으면(granted + 활성 아님) 홈 맨 위에 카드를 보여 준다.
+  //  · [닫기]는 그 성도·그 날짜 키(pushBanner_<성도ID>_<오늘>)로 오늘 하루만 숨긴다(내일 다시 보임 · 내 정보 → 알림 설정에서 언제든 변경).
+  //  · 아이폰 Safari 일반 탭(홈 화면 추가 전)에는 「홈 화면에 추가하시면 알림을 받을 수 있어요」 + 설치 방법 안내,
+  //    알림이 차단(denied)된 기기에는 「기기 설정에서 알림을 허용해 주세요」를 버튼 없이 보여 준다.
+  function pushBannerKey_(u){ return 'pushBanner_' + (u && u.ID ? u.ID : '') + '_' + TODAY; }
+  function pushBannerHiddenToday_(u){ return !!(u && store.get(pushBannerKey_(u)) === '1'); }
+  function pushIsActive_(){
+    if(typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
+    if(state.push && typeof state.push.enabled === 'boolean') return !!state.push.enabled;
+    // granted 인데 아직 등록 여부를 모르는 동안(서버 확인 전 · 저장 진행 중)에는 카드가 깜빡이지 않도록 숨겨 둔다.
+    // pushRefreshPrefs_ 응답 · pushSaveToken_ · pushSilentResync_ 결과로 state.push.enabled 가 정해지면 refreshPushUi_ 가 다시 그린다.
     return true;
   }
-  function maybeShowPushIntro_(){
-    if(!pushIntroNeeded_()) return false;
-    var iosNote = $('#pushIntroIosNote');
-    if(iosNote) iosNote.hidden = !(pushIsIOS_() && !isStandaloneApp());
-    openOverlay(pushIntroOverlay);
-    return true;
+  function pushDeniedHint_(){
+    if(pushIsIOS_()) return '아이폰: 설정 앱 > 알림 > 성광교인수첩에서 알림을 켜 주세요.';
+    if(pushPlatform_() === 'android') return '안드로이드: Chrome 설정 > 사이트 설정 > 알림에서 허용해 주세요.';
+    return '브라우저 주소창의 사이트 설정에서 알림을 허용해 주세요.';
   }
-  function closePushIntro_(markDone){
-    if(markDone) store.set('push_intro_done', '1');
-    closeOverlay(pushIntroOverlay);
+  function pushHomeBannerMode_(){
+    if(!state.user) return '';
+    if(!pushSupported_()) return '';
+    if(pushIsActive_()) return '';
+    if(pushIsIOS_() && !isStandaloneApp()) return 'ios';
+    if(typeof Notification !== 'undefined' && Notification.permission === 'denied') return 'denied';
+    return 'enable';
+  }
+  function pushHomeBannerHtml(){
+    var u = state.user;
+    if(!u) return '';
+    var mode = pushHomeBannerMode_();
+    if(!mode) return '';
+    if(pushBannerHiddenToday_(u)) return '';
+    var ico = '<span class="pbn-ico" aria-hidden="true">🔔</span>';
+    var close = '<button class="pbn-close" type="button" data-act="push-banner-close" id="pushBannerClose">닫기</button>';
+    if(mode === 'denied'){
+      return '<section class="push-banner is-denied" id="pushBanner" role="note" aria-label="알림 허용 안내">' + ico +
+        '<div class="pbn-main">' +
+          '<b class="pbn-title">알림이 꺼져 있어요</b>' +
+          '<p class="pbn-text">기기 설정에서 알림을 허용해 주세요.</p>' +
+          '<p class="pbn-note">' + esc(pushDeniedHint_()) + '</p>' +
+          '<div class="pbn-actions">' + close + '</div>' +
+        '</div>' +
+      '</section>';
+    }
+    if(mode === 'ios'){
+      return '<section class="push-banner is-ios" id="pushBanner" role="note" aria-label="알림 허용 안내">' + ico +
+        '<div class="pbn-main">' +
+          '<b class="pbn-title">알림으로 받아 보세요</b>' +
+          '<p class="pbn-text">홈 화면에 추가하시면 알림을 받을 수 있어요.</p>' +
+          '<div class="pbn-actions">' +
+            '<button class="btn pbn-enable" type="button" data-act="push-banner-enable" id="pushBannerEnable">🔔 알림 받기</button>' +
+            close +
+          '</div>' +
+          '<button class="pbn-install" type="button" data-act="install-open" id="pushBannerInstall">📲 홈 화면에 추가하는 방법</button>' +
+        '</div>' +
+      '</section>';
+    }
+    return '<section class="push-banner" id="pushBanner" role="note" aria-label="알림 허용 안내">' + ico +
+      '<div class="pbn-main">' +
+        '<b class="pbn-title">알림으로 받아 보세요</b>' +
+        '<p class="pbn-text">새 공지·주보·긴급 소식을 알림으로 받아보세요.</p>' +
+        '<div class="pbn-actions">' +
+          '<button class="btn pbn-enable" type="button" data-act="push-banner-enable" id="pushBannerEnable">🔔 알림 받기</button>' +
+          close +
+        '</div>' +
+      '</div>' +
+    '</section>';
+  }
+  function hidePushBannerToday_(){
+    var u = state.user;
+    if(u) store.set(pushBannerKey_(u), '1');
+    var el = $('#pushBanner');
+    if(el && el.parentNode) el.parentNode.removeChild(el);
   }
   /** 알림 클릭 링크(?push=notice&id=… · ?push=bulletin · ?push=home) 처리 */
   function pushHandleLink_(href){
@@ -5146,12 +5254,8 @@ window.__SMD_MODE__ = 'app';
     else if(act === 'photo-confirm-repick'){ closePhotoConfirm(true); openPhotoPicker(); }
     else if(act === 'photo-confirm-close'){ closePhotoConfirm(true); }
     else if(act === 'logout'){ doLogout(); }
-    else if(act === 'push-intro-enable'){
-      closePushIntro_(true);
-      if(pushIsIOS_() && !isStandaloneApp()){ toast('아이폰은 홈 화면에 추가한 앱에서 열면 알림을 받을 수 있어요.'); openInstall(); }
-      else pushEnable_();
-    }
-    else if(act === 'push-intro-later'){ closePushIntro_(true); }
+    else if(act === 'push-banner-enable'){ pushEnable_(); }
+    else if(act === 'push-banner-close'){ hidePushBannerToday_(); }
     else if(act === 'push-enable'){ pushEnable_(); }
     else if(act === 'push-disable'){ pushDisable_(); }
     else if(act === 'push-test'){ pushSendTest_(); }
@@ -5242,7 +5346,6 @@ window.__SMD_MODE__ = 'app';
       else if(installOverlay.classList.contains('open')) closeInstall();
       else if(sheetOverlay.classList.contains('open')) closeSheet();
       else if(specialOverlay.classList.contains('open')){ var w = !!state.special; closeSpecialPopup(); if(w) showFirstLoginIfNeeded(); }
-      else if(pushIntroOverlay.classList.contains('open')) closePushIntro_(true);
       else if(firstOverlay.classList.contains('open')) closeFirstLogin();
     }
   });
