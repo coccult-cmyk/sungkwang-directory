@@ -16,7 +16,7 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 
 ## 파일
 - `index.html` — 설치 안내(기기 자동 판별). `성광 교인수첩 열기`·`웹으로 바로 보기` 버튼과 홈 화면 아이콘 실행(`?launch=1` 또는 standalone)은 모두 `./app.html`로 이동.
-- `app.html` — 교인수첩 앱 화면 (v22 빌드 산출물 · 홈 첫 화면 푸시 알림 허용 공지 카드 + v21 버튼 실행 중 스피너(돌아가는 원형 로딩 · 중복 클릭 방지) + v20 FCM 웹 푸시 알림(내 정보 알림 설정) + v19 로그인 기록·v18 로그인 유지 보강·장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
+- `app.html` — 교인수첩 앱 화면 (v23 빌드 산출물 · 절기 예배(성탄·송구영신 등) 주보 구분 표시 + v22 홈 첫 화면 푸시 알림 허용 공지 카드 + v21 버튼 실행 중 스피너(돌아가는 원형 로딩 · 중복 클릭 방지) + v20 FCM 웹 푸시 알림(내 정보 알림 설정) + v19 로그인 기록·v18 로그인 유지 보강·장소명 `예루살렘성전`. `church-member-directory/app.html`과 같은 파일)
 - `manifest.json` — PWA 매니페스트 (`start_url: ./app.html`)
 - `sw.js` — 서비스 워커. GET·같은 출처만 캐시하고 `POST`와 `script.google.com` 요청은 통과(캐시 버전 v5 · `no-cache` 재검증 · `push`/`notificationclick` 푸시 수신 + `message`(`SMD_CLEAR_BADGE`) · **아이콘 배지(Badging API)** — 푸시 +1 `setAppBadge`, 클릭/앱 열기 0 `clearAppBadge`)
 - `icon-180.png` `icon-192.png` `icon-512.png` `qr-sungkwang-directory.png`
@@ -34,6 +34,8 @@ Apps Script `/exec` 임시 iframe 대신 **GitHub Pages 고정 도메인**에서
 - **v20 배지 (2026-12-28)** — 🔴 **홈 화면 아이콘 빨간 숫자 배지(Badging API)**: `sw.js` v5 가 푸시마다 읽지 않은 알림 수(IndexedDB `smd-badge`)를 +1 해 `self.navigator.setAppBadge(count)` 로 표시하고, 알림 클릭·앱 열기·다시 앞으로(`visibilitychange`='visible')·`SMD_CLEAR_BADGE` 메시지에서 `clearAppBadge()` 로 지웁니다. (Apps Script 재배포 없음 · `Code.gs` 변경 없음)
 - **v21 (2026-12-28)** — ⏳ **버튼 실행 중 스피너**: 서버·비동기 버튼을 누르면 버튼 안에 회전하는 원형 스피너(`.btn-spin` · `@keyframes smd-spin`)가 돌고 `data-busy="1"`·`aria-busy="true"`·`disabled` 로 중복 클릭을 막으며, 성공·실패 관계없이 끝나면 원래대로 되돌립니다 — 로그인·빠른 로그인·세션 확인 다시 시도·비밀번호 변경·본인 정보 저장·사진 저장·로그아웃·행사 사진 새로고침/다시 시도/새 창·알림 받기·이 기기 알림 끄기·테스트 알림 보내기. (Apps Script 재배포 없음 · `Code.gs` 변경 없음 · `sw.js` v5 그대로)
 - **v22 (2026-12-28)** — 🔔 **홈 첫 화면 알림 허용 공지 카드**: 로그인한 성도가 홈(첫 화면)에 들어올 때마다(이미 로그인해 둔 성도·다시 접속한 성도 포함) 아직 알림이 켜져 있지 않으면(granted + 활성 아님) 홈 맨 위(hero 위)에 남색·금색 카드 `#pushBanner` 를 보여 줍니다 — 「알림으로 받아 보세요 · 새 공지·주보·긴급 소식을 알림으로 받아보세요.」 + `[🔔 알림 받기]`(기존 스피너 · 누르면 시스템 허용 창 → 토큰 등록) + `[닫기]`(그 성도·그 날짜 `smd_pushBanner_<성도ID>_<오늘>` 로 오늘 하루만 숨김 · 내일 다시 보임 · `내 정보 → 🔔 알림 설정` 에서 언제든 변경). 알림 허용·등록 완료(`granted` + 활성)이거나 푸시 미지원 환경이면 숨기고, **아이폰 Safari 일반 탭**(홈 화면 추가 전)에는 「홈 화면에 추가하시면 알림을 받을 수 있어요」 + `📲 홈 화면에 추가하는 방법` 을, **차단(denied)** 기기에는 버튼 없이 「기기 설정에서 알림을 허용해 주세요」 를 보여 줍니다. v20 로그인 직후 알림 안내 모달(`pushIntroOverlay`)은 이 카드로 옮겨 두 개가 겹치지 않습니다. (Apps Script 재배포 없음 · `Code.gs` 변경 없음 · `sw.js` v5 그대로)
+
+- **v23 (2026-12-30)** — 🎄 **절기 예배 주보 구분**: 정규 주일 예배가 아닌 절기 예배(성탄절 감사예배, 송구영신예배 등)를 주일 1부·2부로 표시하던 문제를 고쳐, 주보 목록(지난 주보 모달)·이번 주 주보·상세 화면에서 금색 **`절기 예배`** 배지와 실제 예배명(예: `송구영신예배`, `성탄절 감사예배`)으로 보여 줍니다. 절기 예배 상세는 1부·2부 카드 대신 **단일 절기 예배 카드**(기도·성경봉독·본문·설교제목 — 빈 칸은 숨김)로 깔끔하게 표시하고, 주보 화면 위에는 전후 2~3주 안의 절기 예배를 한눈에 여는 **절기 예배 띠**(`#specialStrip` · 예: `12.31(목) 송구영신예배`)가 추가되어 이번 주 주일 주보와 절기 예배 주보를 둘 다 열람할 수 있습니다. 「이번 주 주보」는 정규 주일 주보를 우선 고르므로 송구영신 주보가 주일 주보를 가리지 않으며, 절기 예배는 지난 예배 보완·주간 일정 자동 계산에서 제외됩니다. 서버(Code.gs)가 `kind: 'special'` · `isSpecial` · `serviceTitle` · `serviceNote` 를 내려주고, 앱은 서버 응답이 없어도 날짜·주차로 같은 판별을 합니다. **Apps Script 버전 21 (2026-12-30 12:20 KST · 같은 `/exec`)** · `sw.js` v5 그대로. (v23은 처음으로 절기 예배 처리를 서버 `Code.gs`에도 넣어 Apps Script 재배포가 있었습니다)
 
 ## app.html 갱신 방법 (v17 이후)
 1. `python3 work/church-member-directory/build_app.py --today YYYY-MM-DD`

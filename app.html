@@ -1658,6 +1658,37 @@ button[data-busy="1"]{pointer-events:none}
 /* 아이콘만 있는 사각 버튼(행사 사진 ↻ · ↗)은 실행 중 글자 아이콘을 숨기고 스피너만 가운데에 보여 준다 */
 .photo-tool.is-busy{font-size:0}
 
+/* ============================================================
+   v23 (2026-12-30) — 절기 예배 주보 (성탄·송구영신 등 정규 주일예배가 아닌 절기 예배)
+   · 주보 히어로의 「절기 예배」 배지 · 단일 예배 카드(#bSpecial) · 절기 예배 주보 바로가기(#specialStrip)
+   · 지난 주보 목록의 「절기 예배」 태그
+   ============================================================ */
+.b-hero-eyebrow{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0}
+.b-kind-badge{display:inline-flex;align-items:center;font-size:10.5px;font-weight:800;border-radius:999px;padding:3px 9px;letter-spacing:-.1px;white-space:nowrap;line-height:1.3}
+.b-kind-badge.special{background:#F1D79E;color:#1B2A4A}
+.b-card .b-kind-badge.special{background:var(--gold-soft);color:var(--gold-deep);border:1px solid var(--gold-line)}
+.b-special-head{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.b-special-name{font-size:16px;font-weight:800;color:var(--ink);letter-spacing:-.3px;word-break:keep-all;overflow-wrap:anywhere}
+.b-special-note{margin:-2px 0 8px;font-size:12px;font-weight:700;color:var(--muted);word-break:keep-all}
+.b-special-list .kv{padding:8px 0;font-size:13.5px}
+.b-special-list .kv .k{flex:0 0 54px;font-size:11px;padding-top:3px}
+.special-strip{margin-top:10px;padding:11px 12px 12px;border-radius:16px;border:1px solid var(--gold-line);background:linear-gradient(180deg,#FFFBF2,#FFFFFF);box-shadow:0 2px 8px rgba(120,90,20,.06)}
+.special-strip-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-bottom:8px}
+.ss-title{font-size:13px;font-weight:800;color:var(--gold-deep);letter-spacing:-.2px;white-space:nowrap}
+.ss-sub{font-size:10.5px;font-weight:700;color:var(--muted);text-align:right;word-break:keep-all}
+.special-list{display:flex;flex-direction:column;gap:6px}
+.special-item{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;text-align:left;padding:8px 10px;border-radius:12px;border:1.5px solid var(--gold-line);background:#fff;transition:border-color .15s,background .15s,transform .08s}
+.special-item:active{transform:scale(.985)}
+.special-item.on{border-color:var(--gold-deep);background:#FFF6E3}
+.special-badge{flex:0 0 auto;font-size:10px;font-weight:800;border-radius:999px;padding:3px 8px;background:var(--gold-soft);color:var(--gold-deep);border:1px solid var(--gold-line);white-space:nowrap}
+.special-name{flex:1;min-width:0;font-size:14px;font-weight:800;color:var(--ink);letter-spacing:-.25px;word-break:keep-all;overflow-wrap:anywhere}
+.special-date{flex:0 0 auto;font-size:11.5px;font-weight:800;color:var(--navy);background:var(--navy-tint);border-radius:8px;padding:3px 7px;white-space:nowrap}
+.pi-tag.special{background:var(--gold-soft);color:var(--gold-deep);border:1px solid var(--gold-line)}
+.past-item.special .pi-date{background:var(--gold-soft);color:var(--gold-deep)}
+.past-item.special.on .pi-date{background:var(--gold-deep);color:#fff}
+.past-item.special.on .pi-date small{color:#F6E6C4}
+.pi-tag.next{background:var(--navy-tint);color:var(--navy);border:1px solid #C9D6EE}
+
 </style>
 </head>
 <body>
@@ -3466,14 +3497,15 @@ window.__SMD_MODE__ = 'app';
   // 공유 문구 — 주보 날짜·권/호수·주차, 설교 제목·본문, 유튜브 링크(있을 때), 모바일 교인수첩 주소
   function bulletinShareText(b){
     b = b || {};
+    var isSpecial = bulletinIsSpecial(b);
     var s1 = b.sunday1 || {}, s2 = b.sunday2 || {};
     // 시트에 '좌동'(위와 같음)으로 적힌 칸은 설교 본문·제목으로 쓰지 않는다 — 1부 값을 먼저 본다
     function realVal(v){ v = String(v == null ? '' : v).trim(); return (v && v !== '좌동') ? v : ''; }
     var passage = realVal(s1['본문']) || realVal(s2['본문']);
     var title = realVal(s1['설교제목']) || realVal(s2['설교제목']);
     var lines = [];
-    lines.push('📰 성광교회 주보' + (b.volume ? ' · ' + b.volume : '') + (b.week ? ' · ' + b.week : ''));
-    if(b.date) lines.push(dateKo(b.date, 'year') + ' 주일');
+    lines.push('📰 성광교회 주보' + (b.volume ? ' · ' + b.volume : '') + (b.week ? ' · ' + (isSpecial ? bulletinServiceTitle(b) : b.week) : ''));
+    if(b.date) lines.push(dateKo(b.date, 'year') + (isSpecial ? '' : ' 주일'));
     if(passage || title){
       lines.push('');
       lines.push('✝ 설교' + (passage ? ' · ' + passage : ''));
@@ -3505,7 +3537,7 @@ window.__SMD_MODE__ = 'app';
     var b = viewingBulletin();
     if(!b) return;
     var text = bulletinShareText(b);
-    var title = '성광교회 주보' + (b.volume ? ' · ' + b.volume : '') + (b.week ? ' · ' + b.week : '');
+    var title = '성광교회 주보' + (b.volume ? ' · ' + b.volume : '') + ' · ' + (bulletinIsSpecial(b) ? bulletinServiceTitle(b) : (b.week || ''));
     var url = (b.youtube && b.youtube.individual) ? b.youtube.url : '';
     if(typeof navigator.share === 'function'){
       try {
@@ -3891,6 +3923,82 @@ window.__SMD_MODE__ = 'app';
   function bulletinBoardUrl(){
     return LINKS.bulletinBoard || 'https://www.pusanskc.com/main/g02/contents/2931';
   }
+  // ---------- 절기 예배 주보 (v23) ----------
+  // 서버(Code.gs)·빌드가 내려 주는 isSpecial · serviceTitle 로 정규 주일예배와 절기 예배(성탄·송구영신 등)를 구분한다.
+  // 서버가 아직 isSpecial 을 안 보내는 구버전이어도 주차·날짜로 같은 규칙을 화면에서 한 번 더 판별한다.
+  //   · 주일(일요일)이 아닌 날짜 + 주차에 '주일' 표기가 없음 → 절기 예배
+  //   · 주일이어도 주차가 절기 예배 이름(성탄·부활·감사절·송구영신 등)이고 '주일' 표기가 아니면 절기 예배
+  function bulletinKindFromDate(week, date){
+    var w = String(week || '').replace(/\s+/g, ' ').trim();
+    var d = parseYMD(date);
+    var wd = isNaN(d.getTime()) ? '' : WD[d.getDay()];
+    var kw = /(송구영신|성탄|부활|맥추|추수|감사절|감사예배|신년감사|종교개혁|개교회|창립|은퇴|임직)/;
+    var sundayWord = /주일/.test(w);
+    var special = false;
+    if(wd && wd !== '일' && !sundayWord) special = true;
+    else if(wd === '일' && kw.test(w) && !sundayWord) special = true;
+    if(!special) return { isSpecial: false, serviceTitle: '', serviceNote: '' };
+    var note = '';
+    var t = w.replace(/[\(\[]\s*([^\)\]]+?)\s*[\)\]]/g, function(_, inner){ if(!note) note = String(inner).trim(); return ''; })
+      .replace(/\s+/g, ' ').trim();
+    if(!t) t = ({'01-01':'신년감사예배','12-25':'성탄절 예배','12-31':'송구영신예배'})[String(date || '').slice(5)] || '절기 예배';
+    if(t.indexOf('예배') < 0) t += '예배';
+    return { isSpecial: true, serviceTitle: t, serviceNote: note };
+  }
+  function bulletinIsSpecial(b){
+    if(!b) return false;
+    if(typeof b.isSpecial === 'boolean') return b.isSpecial;
+    if(b.kind === 'special') return true;
+    if(b.kind === 'sunday') return false;
+    return bulletinKindFromDate(b.week, b.date).isSpecial;
+  }
+  function bulletinServiceTitle(b){
+    if(!b) return '';
+    if(b.serviceTitle) return b.serviceTitle;
+    if(bulletinIsSpecial(b)) return bulletinKindFromDate(b.week, b.date).serviceTitle;
+    return b.week || '주보';
+  }
+  function bulletinServiceNote(b){
+    if(!b) return '';
+    if(b.serviceNote) return b.serviceNote;
+    if(bulletinIsSpecial(b)) return bulletinKindFromDate(b.week, b.date).serviceNote;
+    return '';
+  }
+  function daysBetweenYmd(a, b){
+    var da = parseYMD(a), db = parseYMD(b);
+    if(isNaN(da.getTime()) || isNaN(db.getTime())) return 9999;
+    return Math.round((db.getTime() - da.getTime()) / 86400000);
+  }
+  // 오늘 앞뒤 기간(지난 2주 ~ 앞으로 3주) 안의 절기 예배 주보 — 이번 주 주보 화면에서 바로 열 수 있게
+  function specialBulletinsNear(){
+    var out = [];
+    for(var i=0;i<BULLETINS.length;i++){
+      var x = BULLETINS[i];
+      if(!x || !x.id || !x.date || !bulletinIsSpecial(x)) continue;
+      var diff = daysBetweenYmd(TODAY, x.date);
+      if(diff >= -14 && diff <= 21) out.push(x);
+    }
+    out.sort(function(a,b){ return String(a.date).localeCompare(String(b.date)); });
+    return out;
+  }
+  function specialStripHtml(b){
+    var list = specialBulletinsNear();
+    if(!list.length) return '';
+    var curId = (b && b.id) || '';
+    var items = list.map(function(x){
+      var d = parseYMD(x.date);
+      var on = (x.id === curId);
+      return '<button class="special-item' + (on ? ' on' : '') + '" type="button" data-act="pick-bulletin" data-bulletin-id="' + esc(x.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        '<span class="special-badge">절기 예배</span>' +
+        '<span class="special-name">' + esc(bulletinServiceTitle(x)) + '</span>' +
+        '<span class="special-date">' + (d.getMonth()+1) + '.' + d.getDate() + '(' + WD[d.getDay()] + ')</span>' +
+      '</button>';
+    }).join('');
+    return '<section class="special-strip" id="specialStrip" aria-label="절기 예배 주보">' +
+      '<div class="special-strip-head"><span class="ss-title">✨ 절기 예배 주보</span><span class="ss-sub">주일예배가 아닌 절기 예배입니다</span></div>' +
+      '<div class="special-list">' + items + '</div>' +
+    '</section>';
+  }
   function renderPastBulletins(){
     var list = BULLETINS.filter(function(b){ return b && b.id; });
     var curId = (BULLETIN && BULLETIN.id) || '';
@@ -3903,11 +4011,16 @@ window.__SMD_MODE__ = 'app';
         var d = parseYMD(b.date);
         var isCur = (b.id === curId);
         var on = (b.id === selId);
+        var sp = bulletinIsSpecial(b);
         var mmdd = String(b.date || '').slice(5).replace('-', '.');
-        return '<button class="past-item' + (on ? ' on' : '') + '" type="button" data-act="pick-bulletin" data-bulletin-id="' + esc(b.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
+        var name = sp ? bulletinServiceTitle(b) : (b.week || '주보');
+        var future = !isCur && String(b.date || '') > TODAY;
+        var tag = isCur ? '<span class="pi-tag now">이번 주</span>' : (sp ? '<span class="pi-tag special">절기 예배</span>' : (future ? '<span class="pi-tag next">다음 주</span>' : '<span class="pi-tag">지난 주보</span>'));
+        var sub = sp ? (b.volume || bulletinServiceNote(b) || '절기 예배') : (b.volume || '');
+        return '<button class="past-item' + (on ? ' on' : '') + (sp ? ' special' : '') + '" type="button" data-act="pick-bulletin" data-bulletin-id="' + esc(b.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '">' +
           '<span class="pi-date"><b>' + esc(mmdd) + '</b><small>' + esc(String(b.date || '').slice(0, 4)) + ' · ' + esc(WD[d.getDay()]) + '</small></span>' +
-          '<span class="pi-main"><span class="pi-week">' + esc(b.week || '주보') + '</span><span class="pi-sub">' + esc(b.volume || '') + '</span></span>' +
-          '<span class="pi-tag' + (isCur ? ' now' : '') + '">' + (isCur ? '이번 주' : '지난 주보') + '</span>' +
+          '<span class="pi-main"><span class="pi-week">' + esc(name) + '</span>' + (sub ? '<span class="pi-sub">' + esc(sub) + '</span>' : '') + '</span>' +
+          tag +
         '</button>';
       }).join('');
     }
@@ -3934,8 +4047,11 @@ window.__SMD_MODE__ = 'app';
   function renderBulletin(){
     var b = viewingBulletin();
     var isPast = isPastBulletin(b);
+    var isSpecial = bulletinIsSpecial(b);
+    var specialTitle = isSpecial ? bulletinServiceTitle(b) : '';
+    var specialNote = isSpecial ? bulletinServiceNote(b) : '';
     var emptyMark = isPast ? '—' : '미정';
-    var datePart = b.date ? (dateKo(b.date, 'year') + ' 주일') : '';
+    var datePart = b.date ? (dateKo(b.date, 'year') + (isSpecial ? '' : ' 주일')) : '';
     var services = (b.services || []).map(function(s){
       return '<div class="b-row"><span class="b-name">' + esc(s.name) + '</span><span class="b-val">' + esc(s.time) + (s.place ? '<em>' + esc(s.place) + '</em>' : '') + '</span></div>';
     }).join('');
@@ -3957,29 +4073,39 @@ window.__SMD_MODE__ = 'app';
     if(isPast){
       var ytUrl = (pastYt && pastYt.url) ? pastYt.url : (LINKS.youtube || '');
       var ytInd = !!(pastYt && pastYt.individual);
-      pastTools = '<section class="card b-tools" id="pastBulletinTools" aria-label="이 주일 예배 영상과 공유">' +
+      pastTools = '<section class="card b-tools" id="pastBulletinTools" aria-label="' + (isSpecial ? '이 절기 예배 영상과 공유' : '이 주일 예배 영상과 공유') + '">' +
         '<div class="b-tools-row">' +
           '<a class="btn b-yt-btn' + (ytInd ? '' : ' soft') + '" id="bulletinYoutube" href="' + esc(ytUrl) + '" target="_blank" rel="noopener noreferrer">' + (ytInd ? '▶️ 유튜브 보기' : '📺 유튜브 채널에서 보기') + '</a>' +
           '<button class="btn btn-outline b-share-btn" type="button" data-act="share-bulletin" id="bulletinShare">📤 공유하기</button>' +
         '</div>' +
         (ytInd && pastYt.title ? '<p class="b-tools-note">🎥 ' + esc(pastYt.title) + '</p>' : '') +
-        (!ytInd ? '<p class="b-tools-note">' + esc((pastYt && pastYt.note) || '이 주일 예배 영상은 유튜브에서 아직 확인되지 않았습니다. 성광교회 유튜브 채널에서 찾아보세요.') + '</p>' : '') +
+        (!ytInd ? '<p class="b-tools-note">' + esc((pastYt && pastYt.note) || '이 예배 영상은 유튜브에서 아직 확인되지 않았습니다. 성광교회 유튜브 채널에서 찾아보세요.') + '</p>' : '') +
       '</section>';
     }
 
-    noticesBody.innerHTML =
-      '<section class="bulletin-hero' + (isPast ? ' past' : '') + '" id="bHero">' +
-        '<div class="b-hero-top">' +
-          '<span class="b-eyebrow" id="bEyebrow">' + (isPast ? '지난 주보' : '이번 주 주보') + '</span>' +
-          '<button class="b-past-open" type="button" data-act="open-past-bulletins" id="bulletinPastOpen">📚 지난 주보 보기</button>' +
-        '</div>' +
-        '<div class="b-vol" id="bVolume">' + esc(b.volume || '') + '</div>' +
-        '<h2 id="bWeek">' + esc(b.week || '주보') + '</h2>' +
-        '<p>' + esc(datePart) + (b.updated ? ' · ' + esc(String(b.updated).replace(/-/g, '.')) + ' 업데이트' : '') + '</p>' +
-      '</section>' +
-      (isPast ? '<button class="back-link b-back-current" type="button" data-act="back-current-bulletin" id="bulletinBackCurrent">' + ICON.back + '이번 주 주보로 돌아가기</button>' : '') +
-      pastTools +
-      offeringBulletinHtml() +
+    // v23 — 절기 예배 주보(성탄·송구영신 등): 1부 칸(단독 예배)만 있는 경우가 많아 1·2부로 쪼개지 않고
+    //       단일 예배 카드로 보여 준다. 비어 있는 칸(예: 기도 없음)은 줄 자체를 숨겨 '미정' 빈 줄이 생기지 않게 한다.
+    var specialCard = '';
+    if(isSpecial){
+      var sp = s1;
+      if(!(sp['기도'] || sp['성경봉독'] || sp['본문'] || sp['설교제목']) && (s2['기도'] || s2['성경봉독'] || s2['본문'] || s2['설교제목'])) sp = s2;
+      var spKv = function(label, val, field){
+        if(!val) return '';
+        return '<div class="kv" data-field="' + field + '"><span class="k">' + esc(label) + '</span><span class="v">' + esc(val) + '</span></div>';
+      };
+      var spRows = spKv('기도', sp['기도'], '절기예배기도') + spKv('성경봉독', sp['성경봉독'], '절기예배성경봉독') +
+        spKv('본문', sp['본문'], '절기예배본문') + spKv('설교', sp['설교제목'], '절기예배설교제목') + spKv('찬양', b.praise, '절기예배찬양');
+      specialCard = '<section class="card b-card b-special" id="bSpecial" data-kind="special">' +
+        '<h3><span class="b-special-head"><span class="b-kind-badge special" id="bSpecialBadge">절기 예배</span><span class="b-special-name" id="bSpecialTitle">' + esc(specialTitle) + '</span></span>' +
+          '<span class="b-sub">' + esc(b.date ? dateKo(b.date, 'year') : '') + '</span></h3>' +
+        (specialNote ? '<p class="b-special-note">' + esc(specialNote) + '</p>' : '') +
+        (spRows ? '<div class="b-list b-special-list">' + spRows + '</div>' : '<p class="b-empty">이 절기 예배의 주보 내용은 아직 입력되지 않았습니다.</p>') +
+      '</section>';
+    }
+    var eyebrow = isSpecial ? '절기 예배 주보' : (isPast ? '지난 주보' : '이번 주 주보');
+    var heroTitle = isSpecial ? specialTitle : (b.week || '주보');
+    var specialStrip = specialStripHtml(b);
+    var regularCards =
       '<section class="card b-card"><h3>예배 안내</h3><div class="b-list">' + services + '</div></section>' +
       '<section class="card b-card" id="bSunday"><h3>주일예배 <span class="b-sub">1부 · 2부</span></h3>' +
         '<div class="svc-grid">' +
@@ -4004,10 +4130,29 @@ window.__SMD_MODE__ = 'app';
       '</section>' +
       '<section class="card b-card" id="bDawn"><h3>' + (isPast ? '이 주 오솔길 말씀' : '이번 주 오솔길 말씀') + ' <span class="b-sub">새벽기도 본문</span></h3>' +
         (passages ? '<div class="b-list">' + passages + '</div>' : '<p class="b-empty">' + (isPast ? '이 주의 새벽오솔길 본문은 기록되어 있지 않습니다.' : '이번 주 새벽오솔길 본문이 아직 입력되지 않았습니다.') + '</p>') +
-      '</section>' +
+      '</section>';
+    var newsCard = (isSpecial && !news) ? '' :
       '<section class="card b-card" id="bNews"><h3>교회 소식</h3>' +
         (news ? '<div class="b-news bn-wrap">' + news + '</div>' : '<p class="b-empty">등록된 교회 소식이 없습니다.</p>') +
+      '</section>';
+
+    noticesBody.innerHTML =
+      '<section class="bulletin-hero' + (isPast ? ' past' : '') + (isSpecial ? ' special' : '') + '" id="bHero">' +
+        '<div class="b-hero-top">' +
+          '<span class="b-hero-eyebrow"><span class="b-eyebrow" id="bEyebrow">' + eyebrow + '</span>' +
+            (isSpecial ? '<span class="b-kind-badge special" id="bKindBadge">절기 예배</span>' : '') + '</span>' +
+          '<button class="b-past-open" type="button" data-act="open-past-bulletins" id="bulletinPastOpen">📚 지난 주보 보기</button>' +
+        '</div>' +
+        '<div class="b-vol" id="bVolume">' + esc(b.volume || '') + '</div>' +
+        '<h2 id="bWeek">' + esc(heroTitle) + '</h2>' +
+        '<p>' + esc(datePart) + (specialNote ? ' · ' + esc(specialNote) : '') + (b.updated ? ' · ' + esc(String(b.updated).replace(/-/g, '.')) + ' 업데이트' : '') + '</p>' +
       '</section>' +
+      (isPast ? '<button class="back-link b-back-current" type="button" data-act="back-current-bulletin" id="bulletinBackCurrent">' + ICON.back + '이번 주 주보로 돌아가기</button>' : '') +
+      specialStrip +
+      pastTools +
+      offeringBulletinHtml() +
+      (isSpecial ? specialCard : regularCards) +
+      newsCard +
       (isPast ? '<button class="btn btn-outline btn-block b-back-current-bottom" type="button" data-act="back-current-bulletin" id="bulletinBackBottom">이번 주 주보로 돌아가기</button>' : '') +
       (!isPast && LAST_SERMON ? '<div class="section-head"><h3>🎥 지난 주일 설교</h3></div>' +
         '<button class="card bulletin-sermon" type="button" data-act="open-sermon" id="bulletinSermon">' +
